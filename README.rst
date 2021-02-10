@@ -15,7 +15,7 @@ for your buildstream projects.
 Using the plugins locally within a project
 ------------------------------------------
 To use the bst-plugins-experimental plugins locally within a
-`BuildStream <https://gitlab.com/BuildStream/buildstream>`_
+`BuildStream <https://github.com/apache/buildstream>`_
 project, you will first need to clone the repo to a location **within your
 project**::
 
@@ -28,7 +28,7 @@ to BuildStream's
 Using the plugins as a Python package
 -------------------------------------
 To use the bst-plugins-experimental plugins as a Python package within a
-`BuildStream <https://gitlab.com/BuildStream/buildstream>`_
+`BuildStream <https://github.com/apache/buildstream>`_
 project, you will first need to install bst-plugins-experimental via pip::
 
     git clone https://gitlab.com/BuildStream/bst-plugins-experimental.git
