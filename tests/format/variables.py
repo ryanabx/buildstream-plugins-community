@@ -31,7 +31,7 @@ def print_warning(msg):
         (
             "cmake.bst",
             "cmake",
-            'cmake -B_builddir -H"." -G"Unix Makefiles" '
+            'cmake -B_builddir -H"." -G"Ninja" '
             + '-DCMAKE_INSTALL_PREFIX:PATH="/usr" \\\n'
             + '-DCMAKE_INSTALL_LIBDIR:PATH="lib"',
         ),

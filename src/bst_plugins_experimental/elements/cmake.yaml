@@ -14,7 +14,7 @@ variables:
   cmake-extra: ''
 
   # The cmake generator to use
-  generator: Unix Makefiles
+  generator: Ninja
 
   cmake-args: |
 
