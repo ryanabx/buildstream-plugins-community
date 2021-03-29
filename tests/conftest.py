@@ -2,16 +2,6 @@ import pytest
 
 from buildstream.testing import sourcetests_collection_hook
 
-# FIXME: BuildStream needs to provide a public API for the global fixtures
-#        which need to be run for tests which use the `cli` fixtures from
-#        buildstream.testing, or, make these global fixtures unnecessary.
-#
-from buildstream.testing._fixtures import (  # pylint: disable=unused-import
-    default_thread_number,
-    reset_global_node_state,
-    thread_check,
-)
-
 from bst_plugins_experimental.testutils import register_sources
 
 
