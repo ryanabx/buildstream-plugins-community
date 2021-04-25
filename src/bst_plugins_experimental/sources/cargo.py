@@ -61,7 +61,7 @@ import tarfile
 import urllib.error
 import urllib.request
 
-import pytoml
+import toml
 from buildstream import Source, SourceFetcher, SourceError
 from buildstream import utils
 
@@ -391,8 +391,8 @@ class CargoSource(Source):
         try:
             with open(lockfile, "r") as f:
                 try:
-                    lock = pytoml.load(f)
-                except pytoml.core.TomlError as e:
+                    lock = toml.load(f)
+                except toml.TomlDecodeError as e:
                     raise SourceError(
                         "Malformed Cargo.lock file at: {}".format(
                             self.cargo_lock
