@@ -5,7 +5,7 @@
 arpy
 
 # Cargo source
-pytoml
+toml
 
 # Bazel source
 requests

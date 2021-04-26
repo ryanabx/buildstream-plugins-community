@@ -94,7 +94,7 @@ setup(
         ],
     },
     extras_require={
-        "cargo": ["pytoml"],
+        "cargo": ["toml"],
         "bazel": ["requests"],
         "deb": ["arpy"],
     },
