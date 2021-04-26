@@ -81,8 +81,8 @@ class DebSource(TarSource):
             # ArchiveFileData is not enough like a file object for tarfile to use.
             # Monkey-patching a seekable method makes it close enough for TarFile to open.
             data_tar_arpy.seekable = lambda *args: True
-            tar = tarfile.open(fileobj=data_tar_arpy, mode="r:*")
-            yield tar
+            with tarfile.open(fileobj=data_tar_arpy, mode="r:*") as tar:
+                yield tar
 
 
 def setup():

@@ -41,6 +41,6 @@ def test_tar_build(cli, datafiles):
 
     assert_contains(checkout_dir, ["/hello.tar.gz"])
 
-    tar_hello = tarfile.open(tarpath)
-    contents = tar_hello.getnames()
-    assert contents == ["hello.c"]
+    with tarfile.open(tarpath) as tar_hello:
+        contents = tar_hello.getnames()
+        assert contents == ["hello.c"]
