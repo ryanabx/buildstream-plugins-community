@@ -133,6 +133,7 @@ import os
 import errno
 import re
 from io import StringIO
+from urllib.parse import urljoin
 
 from configparser import RawConfigParser
 
@@ -961,6 +962,8 @@ class GitTagSource(Source):
 
             ref = self.mirror.submodule_ref(path)
             if ref is not None:
+                if url.startswith("./") or url.startswith("../"):
+                    url = urljoin("{}/".format(self.mirror.url), url)
                 mirror = GitTagMirror(self, path, url, ref)
                 submodules.append(mirror)
 
