@@ -45,7 +45,7 @@ def print_warning(msg):
         (
             "makemaker.bst",
             "configure",
-            "perl Makefile.PL PREFIX=/buildstream-install/usr",
+            "perl Makefile.PL PREFIX=/usr DESTDIR=/buildstream-install",
         ),
         (
             "modulebuild.bst",
@@ -95,7 +95,7 @@ def test_defaults(cli, datafiles, target, varname, expected):
         (
             "makemaker.bst",
             "configure",
-            "perl Makefile.PL PREFIX=/custom/install/root/opt",
+            "perl Makefile.PL PREFIX=/opt DESTDIR=/custom/install/root",
         ),
         (
             "modulebuild.bst",
