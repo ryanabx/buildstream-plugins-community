@@ -116,7 +116,7 @@ class TarSource(DownloadableFileSource):
     def _run_lzip(self):
         assert self.host_lzip
         with TemporaryFile() as lzip_stdout:
-            with open(self._get_mirror_file(), "r") as lzip_file:
+            with open(self._get_mirror_file(), "rb") as lzip_file:
                 self.call(
                     [self.host_lzip, "-d"], stdin=lzip_file, stdout=lzip_stdout
                 )

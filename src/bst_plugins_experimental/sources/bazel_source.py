@@ -192,7 +192,7 @@ class BazelSource(Source):
 
         assert os.path.isfile(repo_file)
 
-        with open(repo_file) as repo:
+        with open(repo_file, encoding="utf-8") as repo:
             ref = hashlib.sha256()
             for line in repo.readlines():
                 ref.update(line.encode("utf-8"))
@@ -205,7 +205,7 @@ class BazelSource(Source):
         used_host = self._ensure_repo_file(repo_file, workspace)
 
         assert os.path.isfile(repo_file)
-        with open(repo_file) as repo:
+        with open(repo_file, encoding="utf-8") as repo:
             ref = hashlib.sha256()
             for line in repo.readlines():
                 ref.update(line.encode("utf-8"))
