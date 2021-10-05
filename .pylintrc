@@ -129,6 +129,7 @@ disable=#####################################
         bad-continuation,
         line-too-long,
         superfluous-parens,
+        consider-using-f-string,
 
 
 # Enable the message, report, category or checker with the given id(s). You can
