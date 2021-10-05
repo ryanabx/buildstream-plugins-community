@@ -136,7 +136,9 @@ def test_gitlfs_off(cli, tmpdir, datafiles, Explicit):
         ],
     )
     result.assert_success()
-    with open(os.path.join(checkoutdir, str("cat.bin")), "r", encoding="utf-8") as fl:
+    with open(
+        os.path.join(checkoutdir, str("cat.bin")), "r", encoding="utf-8"
+    ) as fl:
         assert (
             "oid sha256:cacc5757993c49e811bef86a7075581e4737226313a41aed524e89739ea82bfb"
             in fl.read()
@@ -165,7 +167,9 @@ def test_gitlfs_notset(cli, tmpdir, datafiles):
     }
     _yaml.roundtrip_dump(element, os.path.join(project, "target.bst"))
 
-    with open(os.path.join(project, "project.conf"), "a+", encoding="utf-8") as fl:
+    with open(
+        os.path.join(project, "project.conf"), "a+", encoding="utf-8"
+    ) as fl:
         fl.write(
             """fatal-warnings:
   - git_tag:unused-lfs

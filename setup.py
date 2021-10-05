@@ -36,7 +36,8 @@ except ImportError:
 #                             Parse README                                    #
 ###############################################################################
 with open(
-        os.path.join(os.path.dirname(os.path.realpath(__file__)), "README.rst"), encoding="utf-8"
+    os.path.join(os.path.dirname(os.path.realpath(__file__)), "README.rst"),
+    encoding="utf-8",
 ) as readme:
     long_description = readme.read()
 

@@ -172,7 +172,9 @@ def test_gen_buildrules(cli, datafiles):
     expected += render_entry(gen_cc_lib(1))
     expected += render_entry(gen_cc_lib(2))
 
-    with open(os.path.join(checkout, build_file), "r", encoding="utf-8") as fdata:
+    with open(
+        os.path.join(checkout, build_file), "r", encoding="utf-8"
+    ) as fdata:
         artifact = fdata.readlines()
 
     assert artifact == expected
@@ -248,7 +250,9 @@ def test_gen_ccimports(cli, datafiles):
     for lib_type in lib_types:
         expected += render_entry(gen_cc_lib(lib_type))
 
-    with open(os.path.join(checkout, build_file), "r", encoding="utf-8") as fdata:
+    with open(
+        os.path.join(checkout, build_file), "r", encoding="utf-8"
+    ) as fdata:
         artifact = fdata.readlines()
 
     assert artifact == expected
