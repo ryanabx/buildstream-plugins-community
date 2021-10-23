@@ -63,6 +63,7 @@ test-fixed-debian-10:
   before_script:
     - apt update -y
     - apt install -y git-lfs
+    - apt-get clean -y
   variables:
     TOXENV: "py37-bst-fixed"
 
@@ -72,6 +73,7 @@ test-fixed-ubuntu-18:
   before_script:
     - apt update -y
     - apt install -y git-lfs
+    - apt-get clean -y
     - |
       cat > /etc/gitconfig << EOF
       [filter "lfs"]
@@ -88,6 +90,7 @@ test-fixed-fedora-31:
   <<: *test-template
   before_script:
     - dnf install -y git-lfs
+    - dnf clean all
   variables:
     TOXENV: "py37-bst-fixed"
 
@@ -97,6 +100,7 @@ test-fixed-python-38-debian:
   before_script:
     - apt update -y
     - apt install -y git-lfs
+    - apt-get clean -y
   variables:
     TOXENV: "py38-bst-fixed"
 
@@ -105,6 +109,7 @@ test-fixed-nodeps:
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-debian:10-${DOCKER_IMAGE_VERSION}
   before_script:
     - apt-get purge -y quilt ostree
+    - apt-get clean -y
   variables:
     TOXENV: "py37-bst-fixed"
 
