@@ -33,6 +33,7 @@ variables:
   INTEGRATION_CACHE: "${CI_PROJECT_DIR}/cache/integration-cache"
   PYTEST_ARGS: "--color=yes --integration"
   TEST_COMMAND: "tox -- ${PYTEST_ARGS}"
+  XDG_CACHE_HOME: "${CI_PROJECT_DIR}/cache/local"
 
 #####################################################
 #                    Test stage                     #
