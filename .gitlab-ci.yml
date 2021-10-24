@@ -44,13 +44,12 @@ variables:
 .test-template: &test-template
   stage: test
 
-  before_script:
+  script:
   # Diagnostics
   - mount
   - df -h
   - tox --version
 
-  script:
   - mkdir -p "${INTEGRATION_CACHE}"
   - useradd -Um buildstream
   - chown -R buildstream:buildstream .
