@@ -42,7 +42,7 @@ def test_collect_integration(cli, datafiles):
 
     assert_contains(checkout, ["/script.sh"])
 
-    with open(os.path.join(checkout, "script.sh"), "r") as f:
+    with open(os.path.join(checkout, "script.sh"), "r", encoding="utf-8") as f:
         artifact = f.readlines()
     expected = [
         "#!/bin/sh\n",

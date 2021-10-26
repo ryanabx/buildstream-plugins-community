@@ -28,7 +28,7 @@ variables:
   # Version of the docker images we should use for all the images.
   # This is taken from buildstream/buildstream-docker-images and is updated
   # periodically.
-  DOCKER_IMAGE_VERSION: master-140747994
+  DOCKER_IMAGE_VERSION: master-177329447
   PYTEST_ADDOPTS: "--color=yes"
   INTEGRATION_CACHE: "${CI_PROJECT_DIR}/cache/integration-cache"
   PYTEST_ARGS: "--color=yes --integration"
