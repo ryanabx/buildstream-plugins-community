@@ -100,15 +100,6 @@ test-fixed-fedora-32:
   variables:
     TOXENV: "py38-bst-fixed"
 
-test-fixed-python-38-debian:
-  <<: *test-template
-  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-python:3.8-buster-${DOCKER_IMAGE_VERSION}
-  before_script:
-    - apt update -y
-    - apt install -y git-lfs
-  variables:
-    TOXENV: "py38-bst-fixed"
-
 test-fixed-nodeps:
   <<: *test-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-debian:10-${DOCKER_IMAGE_VERSION}
