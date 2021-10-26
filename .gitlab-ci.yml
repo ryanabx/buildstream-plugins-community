@@ -84,14 +84,6 @@ test-fixed-ubuntu-18:
   variables:
     TOXENV: "py36-bst-fixed"
 
-test-fixed-fedora-31:
-  <<: *test-template
-  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:31-${DOCKER_IMAGE_VERSION}
-  before_script:
-    - dnf install -y git-lfs
-  variables:
-    TOXENV: "py37-bst-fixed"
-
 test-fixed-fedora-32:
   <<: *test-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:32-${DOCKER_IMAGE_VERSION}
