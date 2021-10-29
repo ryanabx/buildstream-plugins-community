@@ -3,6 +3,18 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.93.5
+===============================
+o Adapt to API changes in BuildStream
+o Fixes to OCI Healthcheck and StopSignal handling
+o Remove fix-python-timestamps from distutils and pip plugins
+o Make cargo depend on toml instead of pytoml
+o git-tag supports relative (./foo.git) URL's for submodules
+o make has make-args and make-install-args for easier customization
+o makemaker.yaml: use DESTDIR to set the install root
+o cmake now uses ninja by default
+
+===============================
 bst-plugins-experimental 1.93.4
 ===============================
 
