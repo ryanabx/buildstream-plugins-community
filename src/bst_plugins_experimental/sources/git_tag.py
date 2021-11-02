@@ -380,7 +380,7 @@ class GitTagMirror(SourceFetcher):
                 fail="Failed to retrieve list of remotes in {}".format(mirror),
                 cwd=mirror,
             )
-            if remote_name not in remotes:
+            if remote_name not in remotes.splitlines():
                 self.source.call(
                     [self.source.host_git, "remote", "add", remote_name, url],
                     fail="Failed to add remote {} with url {}".format(
