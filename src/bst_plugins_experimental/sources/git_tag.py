@@ -491,13 +491,7 @@ class GitTagMirror(SourceFetcher):
                         tracking
                     )
                 )
-                _, output = self.source.check_output(
-                    [self.source.host_git, "rev-parse", tracking],
-                    fail="Unable to find commit for specified branch name '{}'".format(
-                        tracking
-                    ),
-                    cwd=self.mirror,
-                )
+                return None, None
             tracking = output.rstrip("\n")
 
         else:
@@ -970,9 +964,11 @@ class GitTagSource(AbstractGitTagSource):
                 ]
             )
 
+            candidates.pop(None, None)
+
             # Find latest candidate ref from all branches
             # Update self.mirror.ref, node.ref
-            ret = max(candidates, key=candidates.get)
+            ret = max(candidates, key=candidates.get, default=None)
 
         return ret
 
