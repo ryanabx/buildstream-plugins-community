@@ -1,7 +1,8 @@
 BuildStream Plugins
 *******************
 
-A collection of plugins for the BuildStream project.
+A collection of plugins for the BuildStream project. This is designed to work only with BuildStream 2 snapshot releases of BuildStream.
+To use plugins with 1.x version releases of BuildStream please use `bst-external <https://gitlab.com/BuildStream/bst-external>`_
 
 How to use this repo
 ====================
