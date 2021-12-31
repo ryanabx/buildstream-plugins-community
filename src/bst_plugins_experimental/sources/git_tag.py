@@ -837,6 +837,7 @@ class GitTagSource(AbstractGitTagSource):
             "match",
             "exclude",
             "checkout-submodules",
+            "submodules",
         ]
 
     def extra_configure(self, node):
