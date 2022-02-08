@@ -79,8 +79,9 @@ class QuiltSource(Source):
             self.command = [self.host_quilt, "push", "-a"]
             self.call(
                 self.command,
-                cwd=patch_dir,
+                cwd=directory,
                 fail="Error occurred while calling {}".format(self.command),
+                env={"QUILT_PATCHES": self.path},
             )
 
 
