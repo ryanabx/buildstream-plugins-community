@@ -84,7 +84,7 @@ def test_gitlfs(cli, tmpdir, datafiles):
     with open(os.path.join(checkoutdir, str("cat.bin")), "br") as fl:
         count = len(fl.read())
         print(count)
-        assert count > 10 ** 5
+        assert count > 10**5
         assert (
             "oid sha256:cacc5757993c49e811bef86a7075581e4737226313a41aed524e89739ea82bfb"
             not in str(fl.read())
