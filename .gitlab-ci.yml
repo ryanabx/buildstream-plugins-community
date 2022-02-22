@@ -66,24 +66,6 @@ test-fixed-debian-10:
   variables:
     TOXENV: "py37-bst-fixed"
 
-test-fixed-ubuntu-18:
-  <<: *test-template
-  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-ubuntu:18.04-${DOCKER_IMAGE_VERSION}
-  before_script:
-    - apt update -y
-    - apt install -y git-lfs
-    - |
-      cat > /etc/gitconfig << EOF
-      [filter "lfs"]
-        clean = git-lfs clean -- %f
-        smudge = git-lfs smudge -- %f
-        process = git-lfs filter-process
-        required = true
-      EOF
-
-  variables:
-    TOXENV: "py36-bst-fixed"
-
 test-fixed-fedora-32:
   <<: *test-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:32-${DOCKER_IMAGE_VERSION}
