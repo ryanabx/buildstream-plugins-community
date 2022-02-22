@@ -45,7 +45,7 @@ Here is the default configuration for the `bazel` element
      :language: yaml
 """
 
-from buildstream import BuildElement, SandboxFlags
+from buildstream import BuildElement
 
 
 class BazelElement(BuildElement):
@@ -67,7 +67,7 @@ class BazelElement(BuildElement):
 
         # Enable command batching across prepare() and assemble()
         self.batch_prepare_assemble(
-            SandboxFlags.ROOT_READ_ONLY,
+            root_read_only=True,
             collect=self.get_variable("install-root"),
         )
 

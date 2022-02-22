@@ -56,7 +56,7 @@ See `built-in functionality documentation
 details on common configuration options for build elements.
 """
 
-from buildstream import BuildElement, SandboxFlags
+from buildstream import BuildElement
 
 
 # Element implementation for the 'cmake' kind.
@@ -71,7 +71,7 @@ class CMakeElement(BuildElement):
     def configure_sandbox(self, sandbox):
         super().configure_sandbox(sandbox)
         self.batch_prepare_assemble(
-            SandboxFlags.ROOT_READ_ONLY,
+            root_read_only=True,
             collect=self.get_variable("install-root"),
         )
 
