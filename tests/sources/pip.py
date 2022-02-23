@@ -6,7 +6,7 @@ import pytest
 
 from buildstream import _yaml
 from buildstream.exceptions import ErrorDomain
-from buildstream.testing import cli  # pylint: disable=unused-import
+from buildstream._testing import cli  # pylint: disable=unused-import
 from bst_plugins_experimental.sources.pip import _match_package_name
 
 DATA_DIR = os.path.join(

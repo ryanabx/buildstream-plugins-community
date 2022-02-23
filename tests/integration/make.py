@@ -4,14 +4,14 @@
 import os
 import pytest
 
-from buildstream.testing.integration import assert_contains
-from buildstream.testing.integration import (  # pylint: disable=unused-import
+from buildstream._testing.integration import assert_contains
+from buildstream._testing.integration import (  # pylint: disable=unused-import
     integration_cache,
 )
-from buildstream.testing.runcli import (  # pylint: disable=unused-import
+from buildstream._testing.runcli import (  # pylint: disable=unused-import
     cli_integration as cli,
 )
-from buildstream.testing._utils.site import HAVE_SANDBOX
+from buildstream._testing._utils.site import HAVE_SANDBOX
 
 pytestmark = pytest.mark.integration
 

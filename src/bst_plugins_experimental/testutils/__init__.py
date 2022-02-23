@@ -1,4 +1,4 @@
-from buildstream.testing import register_repo_kind
+from buildstream._testing import register_repo_kind
 
 from .repo import Git, OSTree, Tar
 
