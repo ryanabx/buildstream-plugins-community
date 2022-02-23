@@ -30,8 +30,8 @@ import pytest
 from buildstream.exceptions import ErrorDomain
 from buildstream import _yaml
 
-from buildstream.testing import cli  # pylint: disable=unused-import
-from buildstream.testing._utils.site import HAVE_GIT
+from buildstream._testing import cli  # pylint: disable=unused-import
+from buildstream._testing._utils.site import HAVE_GIT
 
 DATA_DIR = os.path.join(
     os.path.dirname(os.path.realpath(__file__)),

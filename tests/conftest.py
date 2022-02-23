@@ -1,6 +1,6 @@
 import pytest
 
-from buildstream.testing import sourcetests_collection_hook
+from buildstream._testing import sourcetests_collection_hook
 
 from bst_plugins_experimental.testutils import register_sources
 
@@ -28,6 +28,6 @@ register_sources()
 
 
 # This hook enables pytest to collect the templated source tests from
-# buildstream.testing
+# buildstream._testing
 def pytest_sessionstart(session):
     sourcetests_collection_hook(session)
