@@ -91,8 +91,8 @@ class TarElement(Element):
 
     def assemble(self, sandbox):
         basedir = sandbox.get_virtual_directory()
-        inputdir = basedir.descend("input", create=True)
-        outputdir = basedir.descend("output", create=True)
+        inputdir = basedir.open_directory("input", create=True)
+        outputdir = basedir.open_directory("output", create=True)
 
         with self.timed_activity("Creating tarball", silent_nested=True):
 

@@ -204,7 +204,7 @@ class CollectManifestElement(Element):
             basedir = sandbox.get_virtual_directory()
             dirname = os.path.dirname(self.path)
             filename = os.path.basename(self.path)
-            vdir = basedir.descend(
+            vdir = basedir.open_directory(
                 *dirname.lstrip(os.path.sep).split(os.path.sep), create=True
             )
             if vdir.exists(filename):
