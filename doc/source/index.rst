@@ -49,3 +49,4 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/git_tag
    sources/git_module
    sources/tar
+   sources/pypi

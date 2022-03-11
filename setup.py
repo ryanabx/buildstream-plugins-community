@@ -86,6 +86,7 @@ setup(
             "git_module = bst_plugins_experimental.sources.git_module",
             "git_tag = bst_plugins_experimental.sources.git_tag",
             "pip = bst_plugins_experimental.sources.pip",
+            "pypi = bst_plugins_experimental.sources.pypi",
             "quilt = bst_plugins_experimental.sources.quilt",
             "ostree = bst_plugins_experimental.sources.ostree",
             "cargo = bst_plugins_experimental.sources.cargo",
