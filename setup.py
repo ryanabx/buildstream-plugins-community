@@ -82,6 +82,7 @@ setup(
         ],
         "buildstream.plugins.sources": [
             "bazel_source = bst_plugins_experimental.sources.bazel_source",
+            "cpan = bst_plugins_experimental.sources.cpan",
             "deb = bst_plugins_experimental.sources.deb",
             "git_module = bst_plugins_experimental.sources.git_module",
             "git_tag = bst_plugins_experimental.sources.git_tag",
