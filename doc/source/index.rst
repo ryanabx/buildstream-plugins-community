@@ -16,6 +16,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
 
    elements/bazel_build
    elements/bazelize
+   elements/check_forbidden
    elements/cmake
    elements/dpkg_build
    elements/dpkg_deploy
