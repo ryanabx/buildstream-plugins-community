@@ -23,7 +23,6 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/x86image
    elements/flatpak_image
    elements/flatpak_repo
-   elements/collect_initial_scripts
    elements/collect_integration
    elements/collect_manifest
    elements/fastboot_bootimg
