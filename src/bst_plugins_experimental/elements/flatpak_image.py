@@ -91,27 +91,31 @@ class FlatpakImageElement(Element):
         self.stage_sources(sandbox, "input")
 
         basedir = sandbox.get_virtual_directory()
-        allfiles = basedir.descend("buildstream", "allfiles", create=True)
+        allfiles = basedir.open_directory(
+            "buildstream", "allfiles", create=True
+        )
         reldirectory = os.path.relpath(self.directory, "/")
-        installdir = basedir.descend("buildstream", "install", create=True)
-        filesdir = installdir.descend("files", create=True)
+        installdir = basedir.open_directory(
+            "buildstream", "install", create=True
+        )
+        filesdir = installdir.open_directory("files", create=True)
 
         if self.metadata.has_section("Application"):
-            installdir.descend("export", create=True)
+            installdir.open_directory("export", create=True)
 
         for section in self.metadata.sections():
             if section.startswith("Extension "):
                 extensiondir = self.metadata.get(section, "directory")
-                installdir.descend(
+                installdir.open_directory(
                     "files", *extensiondir.split(os.path.sep), create=True
                 )
 
         if allfiles.exists(*reldirectory.split(os.path.sep)):
-            subdir = allfiles.descend(*reldirectory.split(os.path.sep))
+            subdir = allfiles.open_directory(*reldirectory.split(os.path.sep))
             filesdir.import_files(subdir)
         if allfiles.exists("etc"):
-            etcdir = allfiles.descend("etc")
-            filesetcdir = filesdir.descend("etc", create=True)
+            etcdir = allfiles.open_directory("etc")
+            filesetcdir = filesdir.open_directory("etc", create=True)
             filesetcdir.import_files(etcdir)
 
         with installdir.open_file("metadata", mode="w") as m:

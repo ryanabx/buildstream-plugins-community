@@ -242,8 +242,10 @@ class DpkgDeployElement(ScriptElement):
 
             package_files = self.__input.compute_manifest(include=[package])
             vdir = sandbox.get_virtual_directory()
-            src = vdir.descend(*self.get_variable("build-root").split(os.sep))
-            dst = src.descend(package, create=True)
+            src = vdir.open_directory(
+                self.get_variable("build-root").lstrip(os.sep)
+            )
+            dst = src.open_directory(package, create=True)
 
             # link only the files for this package into it's respective package directory
             def package_filter(filename, package_files=package_files):
@@ -253,7 +255,7 @@ class DpkgDeployElement(ScriptElement):
 
             # Create this dir. If it already exists,
             # something unexpected has happened.
-            debiandir = dst.descend("DEBIAN", create=True)
+            debiandir = dst.open_directory("DEBIAN", create=True)
 
             # Recreate the DEBIAN files.
             # control is extracted verbatim, and is mandatory.

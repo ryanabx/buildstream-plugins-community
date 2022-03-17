@@ -382,7 +382,7 @@ class BazelizeElement(Element):
         build_file_name = "BUILD"
 
         basedir = sandbox.get_virtual_directory()
-        vdir = basedir.descend(
+        vdir = basedir.open_directory(
             *self.build_file_dir.lstrip(os.path.sep).split(os.path.sep),
             create=True
         )
