@@ -287,7 +287,6 @@ class BazelizeElement(Element):
     # pylint: disable=attribute-defined-outside-init
 
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
 
     def preflight(self) -> None:
         # the caller currently raises ElementError if runtime

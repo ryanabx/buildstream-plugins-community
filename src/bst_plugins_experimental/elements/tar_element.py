@@ -46,9 +46,6 @@ class TarElement(Element):
 
     BST_MIN_VERSION = "2.0"
 
-    # Supports virtual directories (required for remote execution)
-    BST_VIRTUAL_DIRECTORY = True
-
     # The tarball's output is its dependencies, so
     # we must rebuild if they change
     BST_STRICT_REBUILD = True

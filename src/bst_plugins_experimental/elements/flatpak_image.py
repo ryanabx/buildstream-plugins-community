@@ -41,7 +41,6 @@ class FlatpakImageElement(Element):
 
     BST_MIN_VERSION = "2.0"
     BST_STRICT_REBUILD = True
-    BST_VIRTUAL_DIRECTORY = True
     BST_FORBID_RDEPENDS = True
     BST_FORBID_SOURCES = True
 

@@ -52,9 +52,6 @@ class BazelElement(BuildElement):
 
     BST_MIN_VERSION = "2.0"
 
-    # Supports virtual directories (required for remote execution)
-    BST_VIRTUAL_DIRECTORY = True
-
     def configure_sandbox(self, sandbox):
         super().configure_sandbox(sandbox)
 
@@ -64,12 +61,6 @@ class BazelElement(BuildElement):
         # persist for the cache.
         #
         sandbox.mark_directory("/bazel-home")
-
-        # Enable command batching across prepare() and assemble()
-        self.batch_prepare_assemble(
-            root_read_only=True,
-            collect=self.get_variable("install-root"),
-        )
 
 
 def setup():

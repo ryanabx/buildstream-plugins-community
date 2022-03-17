@@ -145,7 +145,6 @@ def md5sum_file(vdir, path):
 # Element implementation for the 'dpkg_deploy' kind.
 class DpkgDeployElement(ScriptElement):
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
 
     def configure(self, node):
         node.validate_keys(["build-commands"])
@@ -202,7 +201,7 @@ class DpkgDeployElement(ScriptElement):
         super().configure_sandbox(sandbox)
 
         # We do some work in this directory, and need it to be read-write
-        sandbox.mark_directory("/buildstream", artifact=False)
+        sandbox.mark_directory("/buildstream")
 
     def stage(self, sandbox):
         super().stage(sandbox)

@@ -47,17 +47,6 @@ class MakeElement(BuildElement):
 
     BST_MIN_VERSION = "2.0"
 
-    # Supports virtual directories (required for remote execution)
-    BST_VIRTUAL_DIRECTORY = True
-
-    # Enable command batching across prepare() and assemble()
-    def configure_sandbox(self, sandbox):
-        super().configure_sandbox(sandbox)
-        self.batch_prepare_assemble(
-            root_read_only=True,
-            collect=self.get_variable("install-root"),
-        )
-
 
 # Plugin entry point
 def setup():

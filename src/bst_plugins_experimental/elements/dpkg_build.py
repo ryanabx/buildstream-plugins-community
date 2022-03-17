@@ -120,7 +120,6 @@ from buildstream import BuildElement, ElementError, Node
 # Element implementation for the 'dpkg' kind.
 class DpkgElement(BuildElement):
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
 
     def _get_packages(self, sandbox):
         vdir = sandbox.get_virtual_directory()
