@@ -302,7 +302,6 @@ class blob:
 
 class OciElement(Element):
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
 
     def configure(self, node):
         node.validate_keys(["mode", "gzip", "images", "annotations"])

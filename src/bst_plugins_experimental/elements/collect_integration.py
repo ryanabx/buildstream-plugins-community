@@ -37,7 +37,6 @@ from buildstream import Element, ElementError
 
 class ExtractIntegrationElement(Element):
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
     BST_FORBID_RDEPENDS = True
 
     def configure(self, node):

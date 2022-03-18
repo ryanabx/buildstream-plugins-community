@@ -95,7 +95,6 @@ class CollectManifestElement(Element):
     """
 
     BST_MIN_VERSION = "2.0"
-    BST_VIRTUAL_DIRECTORY = True
 
     def configure(self, node):
         if "path" in node:
