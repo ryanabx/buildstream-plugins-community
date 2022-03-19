@@ -10,6 +10,9 @@ cache:
   paths:
     - cache/
 
+default:
+  interruptible: true
+
 stages:
   - test
   - upload
