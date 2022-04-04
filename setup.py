@@ -95,6 +95,7 @@ setup(
             "cargo = bst_plugins_experimental.sources.cargo",
             "tar = bst_plugins_experimental.sources.tar",
             "zip = bst_plugins_experimental.sources.zip",
+            "patch_queue = bst_plugins_experimental.sources.patch_queue",
         ],
         "buildstream.tests.source_plugins": [
             "bst_plugins_experimental = bst_plugins_experimental.testutils",
