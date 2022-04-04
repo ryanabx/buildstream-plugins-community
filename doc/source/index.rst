@@ -27,6 +27,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/collect_manifest
    elements/fastboot_bootimg
    elements/fastboot_ext4
+   elements/snap_image
    elements/tar_element
    elements/meson
    elements/make
