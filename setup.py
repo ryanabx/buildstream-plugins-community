@@ -80,6 +80,7 @@ setup(
             "qmake = bst_plugins_experimental.elements.qmake",
             "distutils = bst_plugins_experimental.elements.distutils",
             "pip = bst_plugins_experimental.elements.pip",
+            "snap_image = bst_plugins_experimental.elements.snap_image",
         ],
         "buildstream.plugins.sources": [
             "bazel_source = bst_plugins_experimental.sources.bazel_source",
