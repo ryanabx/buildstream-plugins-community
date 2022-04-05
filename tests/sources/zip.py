@@ -30,11 +30,22 @@ def _assemble_zip(workingdir, dstfile):
     os.chdir(old_dir)
 
 
+def generate_project_with_zip(project, config):
+    config["plugins"] = [
+        {
+            "origin": "pip",
+            "package-name": "bst-plugins-experimental",
+            "sources": ["zip"],
+        }
+    ]
+    generate_project(project, config=config)
+
+
 # Test that without ref, consistency is set appropriately.
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "no-ref"))
 def test_no_ref(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
     assert cli.get_element_state(project, "target.bst") == "no reference"
@@ -44,7 +55,7 @@ def test_no_ref(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "fetch"))
 def test_fetch_bad_url(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
 
@@ -59,7 +70,7 @@ def test_fetch_bad_url(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "fetch"))
 def test_fetch_bad_ref(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
 
@@ -77,7 +88,7 @@ def test_fetch_bad_ref(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "fetch"))
 def test_track_warning(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
 
@@ -95,7 +106,7 @@ def test_track_warning(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "fetch"))
 def test_stage_default_basedir(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
     checkoutdir = os.path.join(str(tmpdir), "checkout")
@@ -134,7 +145,7 @@ def test_stage_default_basedir(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "no-basedir"))
 def test_stage_no_basedir(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
     checkoutdir = os.path.join(str(tmpdir), "checkout")
@@ -173,7 +184,7 @@ def test_stage_no_basedir(cli, tmpdir, datafiles):
 @pytest.mark.datafiles(os.path.join(DATA_DIR, "explicit-basedir"))
 def test_stage_explicit_basedir(cli, tmpdir, datafiles):
     project = str(datafiles)
-    generate_project(
+    generate_project_with_zip(
         project, config={"aliases": {"tmpdir": "file:///" + str(tmpdir)}}
     )
     checkoutdir = os.path.join(str(tmpdir), "checkout")
@@ -227,7 +238,7 @@ def test_use_netrc(cli, datafiles, server_type, tmpdir):
 
     with create_file_server(server_type) as server:
         server.add_user("testuser", "12345", file_server_files)
-        generate_project(
+        generate_project_with_zip(
             project, config={"aliases": {"tmpdir": server.base_url()}}
         )
 
