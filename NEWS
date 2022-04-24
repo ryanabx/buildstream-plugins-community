@@ -3,6 +3,25 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.93.8
+===============================
+o patch_queue added to project
+o cpan, pypi and check_forbidden added to project.conf where missing
+o this repo now uses only git_tag for testing instead of git plugin
+
+===============================
+bst-plugins-experimental 1.93.7
+===============================
+o Fix quilt to use QUILT_PATCHES instead of cwd
+o cpan source plugin added to project
+o pypi source plugin added to project
+o ostree mirror parameter removed
+o cargo plugin advertises it's a BuildStream component through User-Agent
+o snap_image build element added to project
+o zip plugin added to project
+o A lot of API fixes and test improvements
+
+===============================
 bst-plugins-experimental 1.93.6
 ===============================
 o Fix issues in git_tag plugin
