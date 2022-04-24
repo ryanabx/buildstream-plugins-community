@@ -54,3 +54,4 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/tar
    sources/pypi
    sources/zip
+   sources/patch_queue
