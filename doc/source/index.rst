@@ -17,7 +17,6 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/bazel_build
    elements/bazelize
    elements/check_forbidden
-   elements/cmake
    elements/dpkg_build
    elements/dpkg_deploy
    elements/x86image
@@ -29,14 +28,10 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/fastboot_ext4
    elements/snap_image
    elements/tar_element
-   elements/meson
-   elements/make
    elements/makemaker
    elements/modulebuild
    elements/qmake
-   elements/distutils
    elements/oci
-   elements/pip
 
 .. toctree::
    :maxdepth: 1
@@ -44,10 +39,8 @@ bst-plugins-experimental package and enabled it in your `project configuration f
 
    sources/bazel_source
    sources/cpan
-   sources/cargo
    sources/deb
    sources/ostree
-   sources/pip
    sources/quilt
    sources/git_tag
    sources/git_module
