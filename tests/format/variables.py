@@ -28,19 +28,6 @@ def print_warning(msg):
 @pytest.mark.parametrize(
     "target,varname,expected",
     [
-        (
-            "cmake.bst",
-            "cmake",
-            'cmake -B_builddir -H"." -G"Ninja" '
-            + '-DCMAKE_INSTALL_PREFIX:PATH="/usr" \\\n'
-            + '-DCMAKE_INSTALL_LIBDIR:PATH="lib"',
-        ),
-        (
-            "distutils.bst",
-            "python-install",
-            'python3 ./setup.py install --prefix "/usr" \\\n'
-            + '--root "/buildstream-install"',
-        ),
         ("dpkg_build.bst", "build", "debian/rules build"),
         (
             "makemaker.bst",
@@ -78,19 +65,6 @@ def test_defaults(cli, datafiles, target, varname, expected):
 @pytest.mark.parametrize(
     "target,varname,expected",
     [
-        (
-            "cmake.bst",
-            "cmake",
-            'cmake -B_builddir -H"." -G"Ninja" '
-            + '-DCMAKE_INSTALL_PREFIX:PATH="/opt" \\\n'
-            + '-DCMAKE_INSTALL_LIBDIR:PATH="lib"',
-        ),
-        (
-            "distutils.bst",
-            "python-install",
-            'python3 ./setup.py install --prefix "/opt" \\\n'
-            + '--root "/custom/install/root"',
-        ),
         ("dpkg_build.bst", "build", "src/debian/rules build"),
         (
             "makemaker.bst",
