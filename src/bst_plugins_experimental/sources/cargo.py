@@ -335,7 +335,7 @@ class CargoSource(Source):
     BST_MIN_VERSION = "2.0"
 
     # We need the Cargo.lock file to construct our ref at track time
-    BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
+    BST_REQUIRES_PREVIOUS_SOURCES_FETCH = True
 
     ########################################################
     #       Plugin/Source API method implementations       #
