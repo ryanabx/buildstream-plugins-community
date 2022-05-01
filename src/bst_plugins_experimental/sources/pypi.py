@@ -1,6 +1,6 @@
 #
 #  Copyright (C) 2020 Codethink Limited
-#  Copyright (C) 2020 Seppo Yli-Olli
+#  Copyright (C) 2020-2022 Seppo Yli-Olli
 #  Copyright (C) 2021 Abderrahim Kitouni
 #
 #  This program is free software; you can redistribute it and/or
@@ -65,64 +65,70 @@ def make_key(item):
 class PyPISource(Source):
     BST_MIN_VERSION = "2.0"
 
+    REST_API = "https://pypi.org/pypi/{name}/json"
+    STORAGE_ROOT = "https://files.pythonhosted.org/packages/"
+    KEYS = [
+        "url",
+        "name",
+        "ref",
+        "include",
+        "exclude",
+    ] + Source.COMMON_CONFIG_KEYS
+
     def configure(self, node):
-        node.validate_keys(
-            [
-                "url",
-                "name",
-                "sha256sum",
-                "include",
-                "exclude",
-                "index",
-                "scheme",
-                "match_pattern",
-            ]
-            + Source.COMMON_CONFIG_KEYS
-        )
+        node.validate_keys(self.KEYS)
 
         self.load_ref(node)
-        self.name = node.get_str("name", None)
-        if self.name is None:
-            raise SourceError(f"{self}: Missing name")
+        self.name = node.get_str("name")
+
         self.include = node.get_str_list("include", [])
         self.exclude = node.get_str_list("exclude", [])
-        self.index = node.get_str("index", "https://pypi.org/pypi")
-        self.scheme = node.get_str("scheme", None)
-        if self.scheme is not None:
-            self.match_pattern = node.get_str("match_pattern", None)
-            if self.match_pattern is None:
-                raise SourceError(
-                    f"{self}: match_pattern mandatory when "
-                    "scheme configured"
-                )
+
+        self.original_base_url = node.get_str("url", self.STORAGE_ROOT)
+
+        self.base_url = self.translate_url(self.original_base_url)
+
+    @property
+    def url(self):
+        return urllib.parse.urljoin(
+            self.base_url,
+            self.ref["suffix"],
+        )
+
+    @property
+    def original_url(self):
+        if self.base_url == self.original_base_url:
+            url = self.url
+        else:
+            url = self.original_base_url + self.ref["suffix"]
+        return url
 
     def preflight(self):
         pass
 
     def get_unique_key(self):
-        return [self.original_url, self.sha256sum]
+        return [self.ref["suffix"], self.ref["sha256sum"]]
 
     def load_ref(self, node):
-        self.sha256sum = node.get_str("sha256sum", None)
-        self.original_url = node.get_str("url", None)
-        if self.original_url is not None:
-            self.url = self.translate_url(self.original_url)
+        ref_mapping = node.get_mapping("ref", None)
+        if not ref_mapping:
+            self.ref = None
         else:
-            self.url = None
+            self.ref = {
+                "sha256sum": ref_mapping.get_str("sha256sum"),
+                "suffix": ref_mapping.get_str("suffix"),
+            }
 
     def get_ref(self):
-        if self.original_url is None or self.sha256sum is None:
-            return None
-        return {"url": self.original_url, "sha256sum": self.sha256sum}
+        return self.ref
 
     def set_ref(self, ref, node):
-        node["url"] = self.original_url = ref["url"]
-        node["sha256sum"] = self.sha256sum = ref["sha256sum"]
+        node["ref"] = self.ref = ref
 
     def track(self):
-        url = f"{self.index}/{self.name}/json"
-
-        with urllib.request.urlopen(url) as response:
+        with urllib.request.urlopen(
+            self.REST_API.format(name=self.name)
+        ) as response:
             payload = json.loads(response.read())
 
         releases = payload["releases"]
@@ -140,14 +146,9 @@ class PyPISource(Source):
         found_ref = None
         for url in urls:
             if url["packagetype"] == "sdist":
-                built_url = url["url"]
-                if self.scheme is not None:
-                    built_url = built_url.replace(
-                        self.match_pattern, f"{self.scheme}:"
-                    )
                 found_ref = {
                     "sha256sum": url["digests"]["sha256"],
-                    "url": built_url,
+                    "suffix": url["url"].replace(self.STORAGE_ROOT, ""),
                 }
                 break
 
@@ -185,7 +186,9 @@ class PyPISource(Source):
         )
 
     def _get_mirror_file(self, sha=None):
-        return os.path.join(self._get_mirror_dir(), sha or self.sha256sum)
+        if not sha:
+            sha = self.ref["sha256sum"]
+        return os.path.join(self._get_mirror_dir(), sha)
 
     def fetch(self):
         # More or less copied from _downloadablefilesource.py
@@ -207,7 +210,14 @@ class PyPISource(Source):
                 if not os.path.isdir(self._get_mirror_dir()):
                     os.makedirs(self._get_mirror_dir())
 
-                sha256 = utils.sha256sum(local_file)
+                sha256 = self.ref["sha256sum"]
+
+                computed = utils.sha256sum(local_file)
+                if sha256 != computed:
+                    raise SourceError(
+                        f"{self.url} expected hash {sha256}, got {computed}"
+                    )
+
                 os.rename(local_file, self._get_mirror_file(sha256))
                 return sha256
 
