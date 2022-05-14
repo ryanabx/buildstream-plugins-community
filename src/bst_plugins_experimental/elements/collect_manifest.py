@@ -204,7 +204,7 @@ class CollectManifestElement(Element):
             dirname = os.path.dirname(self.path)
             filename = os.path.basename(self.path)
             vdir = basedir.open_directory(
-                *dirname.lstrip(os.path.sep).split(os.path.sep), create=True
+                dirname.lstrip(os.path.sep), create=True
             )
             if vdir.exists(filename):
                 if filename[-1].isdigit():
