@@ -80,7 +80,7 @@ class ExtractIntegrationElement(Element):
         script_dirname = os.path.dirname(self.script_path)
         script_filename = os.path.basename(self.script_path)
         script_vdir = basedir.open_directory(
-            *script_dirname.lstrip(os.path.sep).split(os.path.sep), create=True
+            script_dirname.lstrip(os.path.sep), create=True
         )
 
         with script_vdir.open_file(script_filename, mode="w") as f:
