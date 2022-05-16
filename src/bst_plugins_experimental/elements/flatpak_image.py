@@ -90,13 +90,9 @@ class FlatpakImageElement(Element):
         self.stage_sources(sandbox, "input")
 
         basedir = sandbox.get_virtual_directory()
-        allfiles = basedir.open_directory(
-            "buildstream", "allfiles", create=True
-        )
+        allfiles = basedir.open_directory("buildstream/allfiles", create=True)
         reldirectory = os.path.relpath(self.directory, "/")
-        installdir = basedir.open_directory(
-            "buildstream", "install", create=True
-        )
+        installdir = basedir.open_directory("buildstream/install", create=True)
         filesdir = installdir.open_directory("files", create=True)
 
         if self.metadata.has_section("Application"):
@@ -106,11 +102,12 @@ class FlatpakImageElement(Element):
             if section.startswith("Extension "):
                 extensiondir = self.metadata.get(section, "directory")
                 installdir.open_directory(
-                    "files", *extensiondir.split(os.path.sep), create=True
+                    os.path.join("files", extensiondir),
+                    create=True,
                 )
 
-        if allfiles.exists(*reldirectory.split(os.path.sep)):
-            subdir = allfiles.open_directory(*reldirectory.split(os.path.sep))
+        if allfiles.exists(reldirectory):
+            subdir = allfiles.open_directory(reldirectory)
             filesdir.import_files(subdir)
         if allfiles.exists("etc"):
             etcdir = allfiles.open_directory("etc")
