@@ -1,0 +1,16 @@
+
+variables:
+  python: python
+
+config:
+  build-commands:
+  - |
+    %{python} -mbuild --no-isolation .
+
+  install-commands:
+  - |
+    %{python} -minstaller dist/*.whl --destdir %{install-root}
+
+  strip-commands:
+  - |
+    %{strip-binaries}
