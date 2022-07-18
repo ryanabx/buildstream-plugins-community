@@ -32,6 +32,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/modulebuild
    elements/qmake
    elements/oci
+   elements/pep517
 
 .. toctree::
    :maxdepth: 1
