@@ -40,6 +40,15 @@ according to "Docker Image Specification v1.2.0"[2]_.
 
 ::
 
+  gzip: True if mode == oci else False
+
+Whether layer should be compressed. When layer is created, this plugin
+will need to crawl files from upper layers to see if they exist as part
+of deduplication. To optimize creation of layers and avoid decompression
+of upper layers, compression can be disabled.
+
+::
+
   annotations:
     key1: value1
 
