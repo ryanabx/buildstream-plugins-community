@@ -1,48 +1,78 @@
-BuildStream Plugins
-*******************
+BuildStream Experimental Plugins
+********************************
 
-A collection of plugins for the BuildStream project. This is designed to work only with BuildStream 2 snapshot releases of BuildStream.
-To use plugins with 1.x version releases of BuildStream please use `bst-external <https://gitlab.com/BuildStream/bst-external>`_
+A collection of "experimental" plugins for BuildStream 2.0.
+
+This repo collects plugins which don't provide the strong API guarantees
+required by the
+`buildstream-plugins <https://gitlab.com/BuildStream/bst-plugins-experimental/>`_
+project.
 
 How to use this repo
 ====================
 
-At the moment, this repo is a sort of incubation repo; it contains things
-which explicitly don't yet have strong API guarantees.
+The plugins in this repo do not provide strong API guarantees or backwards
+compatibility. You should use a specific commit in your project and update it
+manually as needed.
 
-Therefore, for the time being we recommend use bst-plugins-experimental as a submodule
-for your buildstream projects.
+You are recommended to import these plugins into your project using the
+`junction plugins <https://docs.buildstream.build/master/format_project.html#junction-plugins>`_
+feature of BuildStream 2.0 so you can control exactly what Git commit is used.
+This is done in several stages documented below:
 
-Using the plugins locally within a project
-------------------------------------------
-To use the bst-plugins-experimental plugins locally within a
-`BuildStream <https://github.com/apache/buildstream>`_
-project, you will first need to clone the repo to a location **within your
-project**::
+Using via a junction
+~~~~~~~~~~~~~~~~~~~~
 
-    git clone https://gitlab.com/BuildStream/bst-plugins-experimental.git
+First, make sure you have the ``git`` source from
+`buildstream-plugins <https://github.com/apache/buildstream-plugins/>`_
+available and declared in your ``project.conf`` file. If you installed
+the `PyPI package <https://pypi.org/project/buildstream-plugins/>`_
+then you can import it as a
+`pip plugin <https://docs.buildstream.build/master/format_project.html#pip-plugins>`_::
 
-The plugins must be declared in *project.conf*. To do this, please refer
-to BuildStream's
-`Local plugins documentation <https://buildstream.gitlab.io/buildstream/format_project.html#local-plugins>`_.
+    plugins:
+    - origin: pip
+      package-name: buildstream-plugins
+      sources:
+      - git
 
-Using the plugins as a Python package
--------------------------------------
-To use the bst-plugins-experimental plugins as a Python package within a
-`BuildStream <https://github.com/apache/buildstream>`_
-project, you will first need to install bst-plugins-experimental via pip::
+Now, add a
+`junction element <https://docs.buildstream.build/master/elements/junction.html#module-elements.junction>`_
+referencing this repo. Here's an example you could save as ``bst-plugins-experimental.bst``
+in your elements directory::
 
-    git clone https://gitlab.com/BuildStream/bst-plugins-experimental.git
-    cd bst-plugins-experimental
-    pip install --user -e .
+    kind: junction
 
-To ensure it's installed, try: ``pip show bst-plugins-experimental``, this should
-show information about the package.
+    sources:
+    - kind: git
+      url: https://gitlab.com/BuildStream/bst-plugins-experimental
+      track: master
 
-.. note::
-   The -e option ensures that changes made to the git repository are reflected
-   in the Python package's behaviour.
+You can then run ``bst source track bst-plugins-experimental.bst`` to set the ``ref`` field
+appropriately.
 
-Then, the plugins must be declared in the *project.conf*. The implementation of
-this is explained in BuildStream's
-`Pip plugins documentation <https://buildstream.gitlab.io/buildstream/format_project.html#pip-plugins>`_
+Finally you can define specific plugins you want to use in ``project.conf``::
+
+    plugins:
+    - origin: junction
+      junction: bst-plugins-experimental.bst
+      sources:
+      - pypi
+      elements:
+      - pep517
+
+
+Alternative methods
+~~~~~~~~~~~~~~~~~~~
+
+You can use Git's 'submodules' feature to import this repo into your project's
+repo, then declare the plugins as
+`local plugins <https://docs.buildstream.build/master/format_project.html#local-plugins>`_.
+
+BuildStream also supports
+`pip plugins <https://docs.buildstream.build/master/format_project.html#pip-plugins>`_
+which are imported from the host Python environment. While
+`bst-plugins-experimental <https://pypi.org/project/bst-plugins-experimental/>`_
+is available on PyPI, the project does not provide any backwards compatibility
+or "semantic versioning" guarantees. Make sure you can control exactly what of
+the package version is used if you consume it via Pip.
