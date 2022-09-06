@@ -3,7 +3,7 @@ pytest-env
 pytest-xdist
 pytest >= 6.0.1
 pytest-datafiles >= 2.0
-pylint
+pylint==2.14.5
 pycodestyle
 pyftpdlib
 
