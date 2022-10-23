@@ -58,11 +58,7 @@ class FlatpakRepoElement(ScriptElement):
         self.set_install_root("/buildstream/repo")
         self.add_commands(
             "init repository",
-            [
-                "ostree init --repo=/buildstream/repo --mode={}".format(
-                    self._repo_mode
-                )
-            ],
+            [f"ostree init --repo=/buildstream/repo --mode={self._repo_mode}"],
         )
 
     def configure_dependencies(self, dependencies):
@@ -80,9 +76,8 @@ class FlatpakRepoElement(ScriptElement):
 
                 if flatpak_image_dep and flatpak_stack_dep:
                     raise ElementError(
-                        "{}: Dependency specified as both a flatpak image and a stack".format(
-                            dep.config.get_provenance()
-                        )
+                        f"{dep.config.get_provenance()}: "
+                        "Dependency specified as both a flatpak image and a stack"
                     )
 
             if flatpak_image_dep:
@@ -97,18 +92,16 @@ class FlatpakRepoElement(ScriptElement):
 
         if not self._flatpaks:
             raise ElementError(
-                "{}: No flatpak images specified for this repo".format(self)
+                f"{self}: No flatpak images specified for this repo"
             )
 
         # Add these commands after laying out the flaptaks, which also adds commands.
         #
         for src, dest in self._copy_refs:
             self.add_commands(
-                "copy ref {} -> {}".format(src, dest),
+                f"copy ref {src} -> {dest}",
                 [
-                    "flatpak build-commit-from --src-ref={} /buildstream/repo {}".format(
-                        src, dest
-                    )
+                    f"flatpak build-commit-from --src-ref={src} /buildstream/repo {dest}"
                 ],
             )
 
@@ -118,19 +111,18 @@ class FlatpakRepoElement(ScriptElement):
         # the commands and layout.
         #
         if is_stack:
-            path = "{} ({})".format(path, element.name)
+            path = f"{path} ({element.name})"
 
-        def staging_dir(elt):
-            return "/buildstream/input/{}".format(elt.normal_name)
+        staging_dir = f"/buildstream/input/{element.normal_name}"
 
-        def export_command(elt):
-            return "flatpak build-export --files=files --arch={} /buildstream/repo {} {}".format(
-                self._arch, staging_dir(elt), self._branch
-            )
+        export_command = (
+            "flatpak build-export --files=files"
+            " --arch={arch} /buildstream/repo {staging_dir} {self._branch}"
+        )
 
         self._flatpaks.append(element)
-        self.layout_add(element, path, staging_dir(element))
-        self.add_commands("export {}".format(path), [export_command(element)])
+        self.layout_add(element, path, staging_dir)
+        self.add_commands(f"export {path}", [export_command])
 
 
 # Plugin entry point
