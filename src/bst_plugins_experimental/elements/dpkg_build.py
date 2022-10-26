@@ -254,6 +254,12 @@ class DpkgElement(BuildElement):
 
         return collectdir
 
+    def run_cleanup_commands(self, sandbox):
+        # This is called by `BuildElement.assemble()` to speed up output capture.
+        # Skip the optimization for this plugin as the contents of the build
+        # directory are still needed after the call to `super().assemble()`.
+        pass
+
 
 # Plugin entry point
 def setup():
