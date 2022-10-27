@@ -24,6 +24,7 @@
 import contextlib
 import os
 import re
+import fnmatch
 import shutil
 import tarfile
 import zipfile
@@ -202,8 +203,12 @@ class PyPISource(Source):
             )
         selected_release = None
         if self.include or self.exclude:
-            includes = list(map(re.compile, self.include))
-            excludes = list(map(re.compile, self.exclude))
+            includes = [
+                re.compile(fnmatch.translate(item)) for item in self.include
+            ]
+            excludes = [
+                re.compile(fnmatch.translate(item)) for item in self.exclude
+            ]
             urls = self._calculate_latest(releases, includes, excludes)
         else:
             urls = releases[payload["info"]["version"]]
