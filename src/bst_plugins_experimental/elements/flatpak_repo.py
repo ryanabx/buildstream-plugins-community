@@ -117,7 +117,7 @@ class FlatpakRepoElement(ScriptElement):
 
         export_command = (
             "flatpak build-export --files=files"
-            " --arch={arch} /buildstream/repo {staging_dir} {self._branch}"
+            f" --arch={self._arch} /buildstream/repo {staging_dir} {self._branch}"
         )
 
         self._flatpaks.append(element)
