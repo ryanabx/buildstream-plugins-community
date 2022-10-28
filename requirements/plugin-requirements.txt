@@ -4,8 +4,5 @@
 # deb source
 arpy
 
-# Cargo source
-toml
-
 # Bazel source
 requests
