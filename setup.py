@@ -44,7 +44,7 @@ with open(
 
 setup(
     name="bst-plugins-experimental",
-    version="1.93.8",
+    version="1.95.0",
     description="A collection of experimental BuildStream plugins.",
     long_description=long_description,
     long_description_content_type="text/x-rst; charset=UTF-8",
@@ -87,7 +87,6 @@ setup(
             "pypi = bst_plugins_experimental.sources.pypi",
             "quilt = bst_plugins_experimental.sources.quilt",
             "ostree = bst_plugins_experimental.sources.ostree",
-            "tar = bst_plugins_experimental.sources.tar",
             "zip = bst_plugins_experimental.sources.zip",
             "patch_queue = bst_plugins_experimental.sources.patch_queue",
         ],
