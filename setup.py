@@ -96,7 +96,6 @@ setup(
         ],
     },
     extras_require={
-        "cargo": ["toml"],
         "bazel": ["requests"],
         "deb": ["arpy"],
     },
