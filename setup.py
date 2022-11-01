@@ -98,6 +98,7 @@ setup(
     extras_require={
         "bazel": ["requests"],
         "deb": ["arpy"],
+        "git": ["dulwich"],
     },
     zip_safe=False,
 )

@@ -6,3 +6,6 @@ arpy
 
 # Bazel source
 requests
+
+# Git source
+dulwich

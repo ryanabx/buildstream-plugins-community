@@ -1,37 +1,50 @@
-import os
+# Copyright (c) 2022 Abderrahim Kitouni
+#
+#
+#  This program is free software; you can redistribute it and/or
+#  modify it under the terms of the GNU Lesser General Public
+#  License as published by the Free Software Foundation; either
+#  version 2 of the License, or (at your option) any later version.
+#
+#  This library is distributed in the hope that it will be useful,
+#  but WITHOUT ANY WARRANTY; without even the implied warranty of
+#  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+#  Lesser General Public License for more details.
+#
+#  You should have received a copy of the GNU Lesser General Public
+#  License along with this library. If not, see <http://www.gnu.org/licenses/>.
 
+#
+# Authors:
+#        Abderrahim Kitouni <akitouni@gnome.org
+#        Seppo Yli-Olli <seppo.yliolli@gmail.com>
+
+
+from buildstream import utils
 from buildstream import SourceError
 
-from .git_tag import AbstractGitTagSource, GitTagMirror
+from ._git_base import BaseGit
 
 
-class GitModuleSource(AbstractGitTagSource):
+class GitModuleSource(BaseGit):
     # pylint: disable=attribute-defined-outside-init
 
     BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
     BST_REQUIRES_PREVIOUS_SOURCES_FETCH = True
 
-    def get_extra_config_keys(self):
-        return ["path"]
+    EXTRA_CONFIG_KEYS = ["path"]
 
-    def extra_configure(self, node):
-        ref = node.get_str("ref", None)
+    def configure(self, node):
+        super().configure(node)
+        self.path = node.get_str("path")
 
-        self.path = node.get_str("path", None)
-        if os.path.isabs(self.path):
-            self.path = os.path.relpath(self.path, "/")
-        self.mirror = GitTagMirror(
-            self,
-            self.path,
-            self.original_url,
-            ref,
-            primary=True,
-            full_clone=self.full_clone,
-        )
+    def preflight(self):
+        self.host_git = utils.get_host_tool("git")
 
     def track(self, previous_sources_dir):
         # list objects in the parent repo tree to find the commit
         # object that corresponds to the submodule
+        # TODO: Use dulwich to get submodule information
         _, output = self.check_output(
             [self.host_git, "submodule", "status", self.path],
             fail=f"{self}: Failed to run 'git submodule status {self.path}'",
