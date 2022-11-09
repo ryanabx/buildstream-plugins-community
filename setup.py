@@ -76,7 +76,7 @@ setup(
             "modulebuild = bst_plugins_experimental.elements.modulebuild",
             "qmake = bst_plugins_experimental.elements.qmake",
             "snap_image = bst_plugins_experimental.elements.snap_image",
-            "pep517 = bst.plugins_experimental.elments.pep517",
+            "pyproject = bst.plugins_experimental.elments.pyproject",
         ],
         "buildstream.plugins.sources": [
             "bazel_source = bst_plugins_experimental.sources.bazel_source",
