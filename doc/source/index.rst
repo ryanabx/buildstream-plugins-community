@@ -45,7 +45,6 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/quilt
    sources/git_tag
    sources/git_module
-   sources/tar
    sources/pypi
    sources/zip
    sources/patch_queue
