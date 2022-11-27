@@ -62,21 +62,21 @@ class PatchQueueSource(Source):
 
     def stage(self, directory):
         with self.timed_activity("Applying patch queue: {}".format(self.path)):
-            command = [
-                self.host_git,
-                "-C",
-                directory,
-                "--git-dir",
-                os.path.join(directory, ".git"),
-                "--work-tree",
-                directory,
-                "apply",
-            ]
-            command.extend(self.__get_patches())
-            self.call(
-                command,
-                fail="Failed to apply patches from {}".format(self.path),
-            )
+            for patch in self.__get_patches():
+                self.call(
+                    [
+                        self.host_git,
+                        "-C",
+                        directory,
+                        "--git-dir",
+                        os.path.join(directory, ".git"),
+                        "--work-tree",
+                        directory,
+                        "apply",
+                        patch,
+                    ],
+                    fail="Failed to apply patches from {}".format(self.path),
+                )
 
 
 def setup():
