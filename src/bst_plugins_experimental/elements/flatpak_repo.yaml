@@ -9,7 +9,8 @@
 # You can specify the images explicitly using the `flatpak-image` configuration,
 # or you can specify a whole stack of images by specifying the `flatpak-stack`
 # configuration, in which case the stack is expected to be a `stack` element
-# with only `flatpak_image` dependencies.
+# with only `flatpak_image` dependencies. The `branch` configuration can specify
+# the flatpak branch to use for each image, or for the stack of images.
 #
 # E.g.:
 #
@@ -18,9 +19,11 @@
 # - filename: flatpak-image.bst
 #   config:
 #     flatpak-image: True
+#     branch: 'stable'
 # - filename: flatpak-stack.bst
 #   config:
 #     flatpak-stack: True
+#     branch: 'beta'
 #
 
 config:
@@ -31,6 +34,8 @@ config:
   # the mode of the ostree repo (one of archive, bare, bare-user, bare-user-only)
   repo-mode: 'archive'
 
-  # Used to specify the architecture and branch name in the resulting flatpak repo
+  # Used to specify the architecture of the resulting flatpak repo
   arch: '%{arch}'
+
+  # Used to specify the default branch of flatpak images in the repo
   branch: '%{branch}'

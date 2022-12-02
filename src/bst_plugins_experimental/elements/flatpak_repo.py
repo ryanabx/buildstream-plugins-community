@@ -32,7 +32,7 @@ from buildstream import ScriptElement, ElementError
 
 class FlatpakRepoElement(ScriptElement):
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 1
+    BST_ARTIFACT_VERSION = 2
     BST_FORBID_RDEPENDS = True
 
     def configure(self, node):
@@ -49,7 +49,7 @@ class FlatpakRepoElement(ScriptElement):
             )
 
         self._arch = node.get_str("arch")
-        self._branch = node.get_str("branch")
+        self._default_branch = node.get_str("branch")
 
         self.set_work_dir()
         self.set_root_read_only(True)
@@ -70,9 +70,14 @@ class FlatpakRepoElement(ScriptElement):
             flatpak_stack_dep = False
 
             if dep.config:
-                dep.config.validate_keys(["flatpak-image", "flatpak-stack"])
+                dep.config.validate_keys(
+                    ["flatpak-image", "flatpak-stack", "branch"]
+                )
                 flatpak_image_dep = dep.config.get_bool("flatpak-image", False)
                 flatpak_stack_dep = dep.config.get_bool("flatpak-stack", False)
+                flatpak_branch = dep.config.get_str(
+                    "branch", self._default_branch
+                )
 
                 if flatpak_image_dep and flatpak_stack_dep:
                     raise ElementError(
@@ -81,11 +86,11 @@ class FlatpakRepoElement(ScriptElement):
                     )
 
             if flatpak_image_dep:
-                self._layout_flatpak(dep.element, dep.path)
+                self._layout_flatpak(dep.element, dep.path, flatpak_branch)
             elif flatpak_stack_dep:
                 for flatpak_image in dep.element.dependencies(recurse=False):
                     self._layout_flatpak(
-                        flatpak_image, dep.path, is_stack=True
+                        flatpak_image, dep.path, flatpak_branch, is_stack=True
                     )
             else:
                 self.layout_add(dep.element, dep.path, "/")
@@ -105,7 +110,7 @@ class FlatpakRepoElement(ScriptElement):
                 ],
             )
 
-    def _layout_flatpak(self, element, path, is_stack=False):
+    def _layout_flatpak(self, element, path, flatpak_branch, is_stack=False):
 
         # If it is a stack, make a more descriptive identifier for
         # the commands and layout.
@@ -117,7 +122,7 @@ class FlatpakRepoElement(ScriptElement):
 
         export_command = (
             "flatpak build-export --files=files"
-            f" --arch={self._arch} /buildstream/repo {staging_dir} {self._branch}"
+            f" --arch={self._arch} /buildstream/repo {staging_dir} {flatpak_branch}"
         )
 
         self._flatpaks.append(element)
