@@ -31,8 +31,9 @@ import zipfile
 import stat
 import urllib.request
 import json
-from datetime import datetime
+
 from buildstream import Source, SourceError, SourceFetcher, utils
+import packaging.utils
 
 
 def strip_top_dir(members, attr):
@@ -49,19 +50,8 @@ def strip_top_dir(members, attr):
             yield member
 
 
-def make_key(item):
-    for download in item[1]:
-        if download["packagetype"] == "sdist":
-            try:
-                date = datetime.strptime(
-                    download["upload_time_iso_8601"], "%Y-%m-%dT%H:%M:%S.%fZ"
-                )
-            except ValueError:
-                date = datetime.strptime(
-                    download["upload_time_iso_8601"], "%Y-%m-%dT%H:%M:%SZ"
-                )
-            return date
-    return datetime.fromtimestamp(0)
+# We do not support parsing HTML
+ACCEPT = "application/vnd.pypi.simple.v1+json"
 
 
 class Downloader(SourceFetcher):
@@ -133,10 +123,48 @@ class Downloader(SourceFetcher):
         self.sha256sum = sha256sum
 
 
+def filter_files(files, matcher):
+    processed = {}
+    for file in files:
+        if file["yanked"]:
+            continue
+        try:
+            _, version = packaging.utils.parse_sdist_filename(file["filename"])
+        except packaging.utils.InvalidSdistFilename:
+            continue
+        if matcher.should_include(version) and not matcher.should_exclude(
+            version
+        ):
+            processed[version] = file
+    return processed
+
+
+class Matcher:
+    def __init__(self, include, exclude):
+        self.include = [
+            re.compile(fnmatch.translate(item)) for item in include
+        ]
+        self.exclude = [
+            re.compile(fnmatch.translate(item)) for item in exclude
+        ]
+
+    def should_include(self, version):
+        for matcher in self.include:
+            if not matcher.match(version.base_version):
+                return False
+        return True
+
+    def should_exclude(self, version):
+        for matcher in self.exclude:
+            if matcher.match(version.base_version):
+                return True
+        return False
+
+
 class PyPISource(Source):
     BST_MIN_VERSION = "2.0"
 
-    REST_API = "https://pypi.org/pypi/{name}/json"
+    REST_API = "https://pypi.org/simple/{name}"
     STORAGE_ROOT = "https://files.pythonhosted.org/packages/"
     KEYS = [
         "url",
@@ -151,8 +179,9 @@ class PyPISource(Source):
 
         self.name = node.get_str("name")
 
-        self.include = node.get_str_list("include", [])
-        self.exclude = node.get_str_list("exclude", [])
+        self.matcher = Matcher(
+            node.get_str_list("include", []), node.get_str_list("exclude", [])
+        )
 
         self.original_url = node.get_str("url", self.STORAGE_ROOT)
 
@@ -191,63 +220,25 @@ class PyPISource(Source):
         node["ref"] = ref
 
     def track(self):
-        with urllib.request.urlopen(
-            self.REST_API.format(name=self.name)
-        ) as response:
+        request = urllib.request.Request(
+            self.REST_API.format(name=self.name), headers={"ACCEPT": ACCEPT}
+        )
+        with urllib.request.urlopen(request) as response:
             payload = json.loads(response.read())
 
-        releases = payload["releases"]
-        if not releases:
+        if not payload["files"]:
             raise SourceError(
                 f"{self}: Cannot find any tracking for {self.name}"
             )
-        selected_release = None
-        if self.include or self.exclude:
-            includes = [
-                re.compile(fnmatch.translate(item)) for item in self.include
-            ]
-            excludes = [
-                re.compile(fnmatch.translate(item)) for item in self.exclude
-            ]
-            urls = self._calculate_latest(releases, includes, excludes)
-        else:
-            urls = releases[payload["info"]["version"]]
-        found_ref = None
-        for url in urls:
-            if url["packagetype"] == "sdist":
-                found_ref = {
-                    "sha256sum": url["digests"]["sha256"],
-                    "suffix": url["url"].replace(self.STORAGE_ROOT, ""),
-                }
-                break
+        files = filter_files(payload["files"], self.matcher)
+        if not files:
+            raise SourceError(f"{self}: No matching release")
 
-        if found_ref is None:
-            raise SourceError(
-                f"{self}: Did not find any sdist for {self.name} {selected_release}"
-            )
-
-        return found_ref
-
-    def _calculate_latest(self, releases, includes, excludes):
-        for release, urls in sorted(
-            releases.items(), key=make_key, reverse=True
-        ):
-            if excludes:
-                excluded = False
-                for exclude in excludes:
-                    if exclude.match(release):
-                        excluded = True
-                        break
-                if excluded:
-                    continue
-            if includes:
-                for include in includes:
-                    if include.match(release):
-                        return urls
-            else:
-                return urls
-
-        raise SourceError(f"{self}: No matching release")
+        latest = files[max(files)]
+        return {
+            "sha256sum": latest["hashes"]["sha256"],
+            "suffix": latest["url"].replace(self.STORAGE_ROOT, ""),
+        }
 
     def stage(self, directory):
         if not os.path.exists(self.fetcher.mirror_file):
