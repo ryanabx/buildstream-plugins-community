@@ -1,11 +1,11 @@
-
 variables:
   python: python
+  build-args: "--no-isolation --wheel"
 
 config:
   build-commands:
   - |
-    %{python} -mbuild --no-isolation .
+    %{python} -mbuild %{build-args} .
 
   install-commands:
   - |
