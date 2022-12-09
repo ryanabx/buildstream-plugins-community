@@ -57,7 +57,7 @@ from buildstream import SourceError
 from buildstream import utils
 
 
-from ._downloadablefilesource import DownloadableFileSource
+from buildstream.downloadablefilesource import DownloadableFileSource
 
 
 class DebSource(DownloadableFileSource):
