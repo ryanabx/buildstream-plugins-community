@@ -3,6 +3,19 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.0
+===============================
+o git_tag fixed to work correctly when sources are stored under git directory
+o Updated to test against bst 1.95.4
+o pypi source switched to use fnmatch rather than regexp matching for versions
+o Fixed ostree source plugin tracking not to have extraneous whitespace
+o cargo plugin moved to buildstream-plugins repository
+o Added pyproject element which makes using pypa/build and pypa/installer easier
+o Duplicated plugins have been removed from this repository in favour of
+  buildstream-plugins or BuildStream core.
+o End-to-end tested to work with latest BuildStream 2 API changes
+
+===============================
 bst-plugins-experimental 1.93.8
 ===============================
 o patch_queue added to project
