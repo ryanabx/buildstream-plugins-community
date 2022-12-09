@@ -94,6 +94,7 @@ setup(
             "bst_plugins_experimental = bst_plugins_experimental.testutils",
         ],
     },
+    install_requires=["packaging"],
     extras_require={
         "bazel": ["requests"],
         "deb": ["arpy"],
