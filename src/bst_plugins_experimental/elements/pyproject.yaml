@@ -1,6 +1,7 @@
 variables:
   python: python
-  build-args: "--no-isolation --wheel"
+  build-args: "--no-isolation --wheel --outdir %{dist-dir}"
+  dist-dir: "%{build-root}/dist"
 
 config:
   build-commands:
@@ -9,7 +10,7 @@ config:
 
   install-commands:
   - |
-    %{python} -minstaller dist/*.whl --destdir %{install-root}
+    %{python} -minstaller %{dist-dir}/*.whl --destdir %{install-root}
 
   strip-commands:
   - |
