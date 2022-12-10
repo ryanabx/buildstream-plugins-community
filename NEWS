@@ -3,6 +3,11 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.1
+===============================
+o This release is done only to fix publishing system
+
+===============================
 bst-plugins-experimental 1.95.0
 ===============================
 o git_tag fixed to work correctly when sources are stored under git directory
