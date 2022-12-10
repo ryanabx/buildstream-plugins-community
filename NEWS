@@ -13,6 +13,7 @@ o cargo plugin moved to buildstream-plugins repository
 o Added pyproject element which makes using pypa/build and pypa/installer easier
 o Duplicated plugins have been removed from this repository in favour of
   buildstream-plugins or BuildStream core.
+o flatpak_repo element supports multiple branches
 o End-to-end tested to work with latest BuildStream 2 API changes
 
 ===============================
