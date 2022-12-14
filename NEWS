@@ -3,6 +3,12 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.3
+===============================
+o Fixed inclusions and exclusions for pypi source
+  These were broken during refactoring
+
+===============================
 bst-plugins-experimental 1.95.2
 ===============================
 o Make pypi source plugin ignore versions which fail to validate
