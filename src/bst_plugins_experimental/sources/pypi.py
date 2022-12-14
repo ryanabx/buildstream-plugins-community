@@ -130,7 +130,10 @@ def filter_files(files, matcher):
             continue
         try:
             _, version = packaging.utils.parse_sdist_filename(file["filename"])
-        except packaging.utils.InvalidSdistFilename:
+        except (
+            packaging.utils.InvalidSdistFilename,
+            packaging.utils.InvalidVersion,
+        ):
             continue
         if matcher.should_include(version) and not matcher.should_exclude(
             version
@@ -232,7 +235,8 @@ class PyPISource(Source):
             )
         files = filter_files(payload["files"], self.matcher)
         if not files:
-            raise SourceError(f"{self}: No matching release")
+            self.warn("{self}: No matching release found")
+            return None
 
         latest = files[max(files)]
         return {
