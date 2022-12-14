@@ -153,13 +153,13 @@ class Matcher:
 
     def should_include(self, version):
         for matcher in self.include:
-            if not matcher.match(version.base_version):
+            if not matcher.match(str(version)):
                 return False
         return True
 
     def should_exclude(self, version):
         for matcher in self.exclude:
-            if matcher.match(version.base_version):
+            if matcher.match(str(version)):
                 return True
         return False
 
