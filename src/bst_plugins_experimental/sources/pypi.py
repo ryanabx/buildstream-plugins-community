@@ -143,7 +143,8 @@ def filter_files(files, matcher):
 
 
 class Matcher:
-    def __init__(self, include, exclude):
+    def __init__(self, prereleases, include, exclude):
+        self.prereleases = prereleases
         self.include = [
             re.compile(fnmatch.translate(item)) for item in include
         ]
@@ -152,6 +153,8 @@ class Matcher:
         ]
 
     def should_include(self, version):
+        if not self.prereleases and version.is_prerelease:
+            return False
         for matcher in self.include:
             if not matcher.match(str(version)):
                 return False
@@ -173,6 +176,7 @@ class PyPISource(Source):
         "url",
         "name",
         "ref",
+        "prereleases",
         "include",
         "exclude",
     ] + Source.COMMON_CONFIG_KEYS
@@ -183,7 +187,9 @@ class PyPISource(Source):
         self.name = node.get_str("name")
 
         self.matcher = Matcher(
-            node.get_str_list("include", []), node.get_str_list("exclude", [])
+            node.get_bool("prereleases", False),
+            node.get_str_list("include", []),
+            node.get_str_list("exclude", []),
         )
 
         self.original_url = node.get_str("url", self.STORAGE_ROOT)
