@@ -3,6 +3,11 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.2
+===============================
+o Make pypi source plugin ignore versions which fail to validate
+
+===============================
 bst-plugins-experimental 1.95.1
 ===============================
 o This release is done only to fix publishing system
