@@ -3,6 +3,11 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.4
+===============================
+o pypi source now blocks prereleases by default and has config option to enable them
+
+===============================
 bst-plugins-experimental 1.95.3
 ===============================
 o Fixed inclusions and exclusions for pypi source
