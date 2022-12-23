@@ -286,7 +286,7 @@ class VersionMatcher:
                 version = self._parse_version(filename)
                 if version is not None:
                     return version
-            elif source.get_kind() in ["git", "git_tag"]:
+            elif source.get_kind().startswith("git"):
                 ref = source.mirror.ref
                 version = self._parse_version(ref)
                 if version is not None:
