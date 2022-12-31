@@ -1,5 +1,5 @@
 variables:
-  python: python
+  python: python -P
   build-args: "--no-isolation --wheel --outdir %{dist-dir}"
   dist-dir: "%{build-root}/dist"
 
