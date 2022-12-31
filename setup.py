@@ -44,7 +44,7 @@ with open(
 
 setup(
     name="bst-plugins-experimental",
-    version="1.95.4",
+    version="1.95.5",
     description="A collection of experimental BuildStream plugins.",
     long_description=long_description,
     long_description_content_type="text/x-rst; charset=UTF-8",
