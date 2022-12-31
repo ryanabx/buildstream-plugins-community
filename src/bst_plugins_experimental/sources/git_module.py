@@ -9,7 +9,6 @@ class GitModuleSource(AbstractGitTagSource):
     # pylint: disable=attribute-defined-outside-init
 
     BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
-    BST_REQUIRES_PREVIOUS_SOURCES_FETCH = True
 
     def get_extra_config_keys(self):
         return ["path"]
