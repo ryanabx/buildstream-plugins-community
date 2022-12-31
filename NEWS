@@ -3,6 +3,14 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.5
+===============================
+o git_module no longer depends on previous source on fetching, only on tracking
+o pyproject now ignores current directory when looking up pypa/build. This fixes
+  compatibility with packages that have build.py in root directory but breaks cache
+  keys.
+
+===============================
 bst-plugins-experimental 1.95.4
 ===============================
 o pypi source now blocks prereleases by default and has config option to enable them
