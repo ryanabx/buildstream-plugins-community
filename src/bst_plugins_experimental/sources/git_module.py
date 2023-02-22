@@ -10,6 +10,14 @@ class GitModuleSource(AbstractGitTagSource):
 
     BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
 
+    def get_extra_unique_key(self):
+        key = []
+
+        # Distinguish different submodules that reference the same commit
+        if self.path:
+            key.append({"path": self.path})
+        return key
+
     def get_extra_config_keys(self):
         return ["path"]
 
