@@ -3,6 +3,16 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.6
+===============================
+o New git_repo plugin that can track multiple refs in a repo using wildcards 
+  and uses source cache more efficiently. It treats refs like version numbers
+  when selecting latest matching ref.
+  The new plugin is only available when consuming this project as a junction.
+o Bug fix to git_module that path is part of cache key
+
+
+===============================
 bst-plugins-experimental 1.95.5
 ===============================
 o git_module no longer depends on previous source on fetching, only on tracking
