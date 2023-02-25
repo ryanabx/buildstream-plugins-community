@@ -5,7 +5,7 @@ A collection of "experimental" plugins for BuildStream 2.0.
 
 This repo collects plugins which don't provide the strong API guarantees
 required by the
-`buildstream-plugins <https://gitlab.com/BuildStream/bst-plugins-experimental/>`_
+`buildstream-plugins <https://github.com/apache/buildstream-plugins/>`_
 project.
 
 How to use this repo
@@ -24,7 +24,7 @@ Using via a junction
 ~~~~~~~~~~~~~~~~~~~~
 
 First, make sure you have the ``git`` source from
-`buildstream-plugins <https://github.com/apache/buildstream-plugins/>`_
+`buildstream-plugins`_
 available and declared in your ``project.conf`` file. If you installed
 the `PyPI package <https://pypi.org/project/buildstream-plugins/>`_
 then you can import it as a
