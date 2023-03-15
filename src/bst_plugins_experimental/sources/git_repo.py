@@ -15,6 +15,7 @@ from dulwich.objects import Commit, Tag
 from dulwich.client import get_transport_and_path
 from dulwich.errors import GitProtocolError
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
+from dulwich import porcelain
 
 
 REF_REGEX = re.compile(r"(?:(.*)(?:-(\d+)-g))?([0-9a-f]{40})")
@@ -437,6 +438,10 @@ class GitSource(Source):
 
         stage_repo(self.mirror_dir, tag, sha, directory, self)
 
+    def init_workspace, self, directory):
+        _, _, sha = REF_REGEX.match(self.ref).groups()
+
+        porcelain.clone(self.mirror_dir, directory, branch=sha)
 
 def setup():
     return GitSource
