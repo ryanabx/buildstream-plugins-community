@@ -402,6 +402,9 @@ class GitSource(Source):
                 if not any(regex.match(ref) for regex in exclude_regexs)
             ]
 
+        if not matching_refs:
+            raise SourceError("No matching refs")
+
         self.debug("Refs to be tracked", detail="\n".join(matching_refs))
 
         ref = max(matching_refs, key=version_sort_key)
