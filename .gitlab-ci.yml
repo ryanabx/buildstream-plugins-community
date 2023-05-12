@@ -69,7 +69,7 @@ test-fixed-fedora-38:
   - .tox-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:38-${DOCKER_IMAGE_VERSION}
   variables:
-    TOXENV: "py310-bst-fixed"
+    TOXENV: "py311-bst-fixed"
 
 # NOTE: Tests against master are only run against one distribution in
 # order to conserve CI resources.
@@ -78,7 +78,7 @@ test-master-fedora-38:
   extends:
   - .tox-template
   variables:
-    TOXENV: "py310-bst-master"
+    TOXENV: "py311-bst-master"
   allow_failure: true
 
 docs:
