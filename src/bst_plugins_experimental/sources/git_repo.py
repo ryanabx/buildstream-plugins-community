@@ -114,10 +114,12 @@ def stage_repo(mirror_dir, tag, sha, directory, log):
         shallow = [base.id]
 
         # All the tree objects. `git log .` and `git describe --dirty` need them
-        trees = []
+        trees = set()
 
         def collect_trees(repo, root_sha):
-            trees.append(root_sha)
+            if root_sha in trees:
+                return
+            trees.add(root_sha)
 
             for _, mode, sha in repo[root_sha].items():
                 if S_ISDIR(mode):
@@ -137,8 +139,13 @@ def stage_repo(mirror_dir, tag, sha, directory, log):
 
         with Repo.init(directory) as dest:
             log.status(f"Adding {len(objects)} objects")
-            for obj in objects.values():
-                dest.object_store.add_object(obj)
+            # Takes a Sequence[Tuple[ShaFile, Optional[str]]] in theory,
+            # but in practice second field of tuple is ignored
+            # and len() is called on the sequence (so it needs to be a
+            # list, not an iterator)
+            dest.object_store.add_objects(
+                [(o, None) for o in objects.values()]
+            )
 
             if tag:
                 dest.refs[tag_ref] = tag_obj.id
