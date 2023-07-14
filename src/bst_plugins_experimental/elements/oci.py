@@ -227,12 +227,22 @@ import codecs
 import shutil
 from contextlib import contextmanager, ExitStack
 
-from buildstream import Element, ElementError, FileType
+from buildstream import Element, ElementError, FileType, FastEnum
+
+
+class Mode(FastEnum):
+    DOCKER = "docker"
+    OCI = "oci"
 
 
 class blob:
     def __init__(
-        self, root, media_type=None, text=False, mode="oci", legacy_config=None
+        self,
+        root,
+        media_type=None,
+        text=False,
+        mode=Mode.OCI,
+        legacy_config=None,
     ):
         self.root = root
         self.descriptor = None
@@ -270,7 +280,7 @@ class blob:
                     if not data:
                         break
                     h.update(data)
-                if self.mode == "oci":
+                if self.mode == Mode.OCI:
                     self.descriptor["digest"] = "sha256:{}".format(
                         h.hexdigest()
                     )
@@ -315,16 +325,8 @@ class OciElement(Element):
     def configure(self, node):
         node.validate_keys(["mode", "gzip", "images", "annotations"])
 
-        self.mode = node.get_str("mode", "oci")
-        # FIXME: use a enum with node.get_enum here
-        if self.mode not in ["docker", "oci"]:
-            raise ElementError(
-                '{}: Mode must be "oci" or "docker"'.format(
-                    node.get_scalar("mode").get_provenance()
-                )
-            )
-
-        self.gzip = node.get_bool("gzip", self.mode == "oci")
+        self.mode = node.get_enum("mode", Mode, Mode.OCI)
+        self.gzip = node.get_bool("gzip", self.mode == Mode.OCI)
 
         if "annotations" not in node:
             self.annotations = None
