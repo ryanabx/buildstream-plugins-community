@@ -3,6 +3,12 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.7
+===============================
+o git_repo plugin fetch performance improvements for staging
+o oci plugin documents gzip option
+
+===============================
 bst-plugins-experimental 1.95.6
 ===============================
 o New git_repo plugin that can track multiple refs in a repo using wildcards 
