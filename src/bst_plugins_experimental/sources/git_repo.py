@@ -251,6 +251,20 @@ class GitMirror(SourceFetcher):
                 )
             except GitProtocolError as e:
                 raise SourceError(f"failed to fetch: {e}") from e
+            except NotImplementedError as e:
+                raise SourceError(
+                    "Repo uses Dumb HTTP protocol, which is unsupported!",
+                    detail=(
+                        "This is currently a limitation of the dulwich library "
+                        "that git_repo is built on.\n\n"
+                        "You can work around this by mirroring this git repo "
+                        "to a service like GitHub, GitLab, or some other "
+                        "git hosting provider that supports smart protocols.\n"
+                        "See BuildStream's documentation for details about how "
+                        "to set up mirroring.\n\n"
+                        "See also: https://github.com/jelmer/dulwich/issues/1097"
+                    ),
+                ) from e
             except Exception as e:
                 # should be more specific
                 raise SourceError(f"failed to fetch: {e}") from e
