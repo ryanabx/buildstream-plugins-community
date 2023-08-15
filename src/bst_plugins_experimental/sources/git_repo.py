@@ -265,9 +265,6 @@ class GitMirror(SourceFetcher):
                         "See also: https://github.com/jelmer/dulwich/issues/1097"
                     ),
                 ) from e
-            except Exception as e:
-                # should be more specific
-                raise SourceError(f"failed to fetch: {e}") from e
 
             # check that we actually pulled the required commit
             if self.sha.encode() not in repo:
@@ -306,10 +303,12 @@ class GitMirror(SourceFetcher):
                     remote_refs = client.fetch_pack(
                         path, lambda _: extra_wants, walker, f.write
                     )
-                except Exception as e:
-                    # should be more specific
+                except GitProtocolError as e:
                     abort()
                     raise SourceError(f"failed to fetch: {e}") from e
+                except Exception as e:
+                    abort()
+                    raise
 
                 commit()
                 for ref, value in remote_refs.items():
