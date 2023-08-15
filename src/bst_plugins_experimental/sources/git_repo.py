@@ -265,6 +265,9 @@ class GitMirror(SourceFetcher):
                         "See also: https://github.com/jelmer/dulwich/issues/1097"
                     ),
                 ) from e
+            except Exception as e:
+                # should be more specific
+                raise SourceError(f"failed to fetch ({type(e)}): {e}") from e
 
             # check that we actually pulled the required commit
             if self.sha.encode() not in repo:
