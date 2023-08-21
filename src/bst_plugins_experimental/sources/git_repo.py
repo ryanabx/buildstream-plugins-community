@@ -2,10 +2,12 @@ import fnmatch
 import re
 import os
 import threading
+import netrc
 
 from enum import Enum
 from stat import S_ISDIR
 from dataclasses import dataclass
+from urllib.parse import urlparse
 
 from buildstream import Source, SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
@@ -44,6 +46,21 @@ def version_sort_key(elt):
         (-1, part) if part.isalpha() else (int(part), "")
         for part in SPLITTER_REGEX.findall(elt)
     ]
+
+
+def get_netrc_credentials(url):
+    p = urlparse(url)
+    if p.scheme != "https":
+        return {}
+
+    n = netrc.netrc()
+    creds = n.authenticators(p.hostname)
+
+    if creds is not None:
+        # creds is a tuple (username, account, password)
+        return {"username": creds[0], "password": creds[2]}
+
+    return {}
 
 
 def init_repo(mirror_dir):
@@ -243,7 +260,8 @@ class GitMirror(SourceFetcher):
 
                 return wanted
 
-            client, path = get_transport_and_path(url)
+            credentials = get_netrc_credentials(url)
+            client, path = get_transport_and_path(url, **credentials)
 
             try:
                 remote_refs = client.fetch(
@@ -389,7 +407,9 @@ class GitSource(Source):
 
         url = self.translate_url(self.url)
         self.status(f"Tracking {self.tracking} from {url}")
-        client, path = get_transport_and_path(url)
+
+        credentials = get_netrc_credentials(url)
+        client, path = get_transport_and_path(url, **credentials)
 
         try:
             refs = client.get_refs(path)
