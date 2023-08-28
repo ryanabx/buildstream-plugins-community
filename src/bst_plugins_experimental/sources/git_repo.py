@@ -390,9 +390,13 @@ class GitSource(Source):
         url = self.translate_url(self.url)
         self.status(f"Tracking {self.tracking} from {url}")
         client, path = get_transport_and_path(url)
-        refs_dict = {
-            k.decode(): v.decode() for k, v in client.get_refs(path).items()
-        }
+
+        try:
+            refs = client.get_refs(path)
+        except GitProtocolError as exc:
+            raise SourceError(f"Failed to track {url}") from exc
+
+        refs_dict = {k.decode(): v.decode() for k, v in refs.items()}
 
         real_refs = {ref for ref in refs_dict if not ref.endswith("^{}")}
         matching_regex = pattern_to_regex(self.tracking)
