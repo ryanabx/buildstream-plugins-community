@@ -14,7 +14,7 @@ from buildstream.utils import url_directory_name
 
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag
-from dulwich.client import get_transport_and_path
+from dulwich.client import get_transport_and_path, HTTPUnauthorized
 from dulwich.errors import GitProtocolError
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
 
@@ -267,7 +267,7 @@ class GitMirror(SourceFetcher):
                 remote_refs = client.fetch(
                     path, repo, determine_wants=wants, depth=self.depth
                 )
-            except GitProtocolError as e:
+            except (GitProtocolError, HTTPUnauthorized) as e:
                 raise SourceError(f"failed to fetch: {e}") from e
             except Exception as e:
                 # should be more specific
@@ -413,7 +413,7 @@ class GitSource(Source):
 
         try:
             refs = client.get_refs(path)
-        except GitProtocolError as exc:
+        except (GitProtocolError, HTTPUnauthorized) as exc:
             raise SourceError(f"Failed to track {url}") from exc
 
         refs_dict = {k.decode(): v.decode() for k, v in refs.items()}
