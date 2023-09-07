@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from urllib.parse import urlparse
 
 from buildstream import Source, SourceFetcher, SourceError
-from buildstream.utils import url_directory_name
+from buildstream.utils import url_directory_name, get_host_tool
 
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag
@@ -367,7 +367,7 @@ class GitSource(Source):
         self.mirror = RepoInfo(primary=True, ref=self.ref, url=self.url)
 
     def preflight(self):
-        pass
+        self.host_git = get_host_tool("git")
 
     def get_unique_key(self):
         return {"ref": self.ref}
@@ -470,6 +470,28 @@ class GitSource(Source):
         tag, _, sha = REF_REGEX.match(self.ref).groups()
 
         stage_repo(self.mirror_dir, tag, sha, directory, self)
+
+    def init_workspace(self, directory):
+        _, _, sha = REF_REGEX.match(self.ref).groups()
+        
+        url = self.translate_url(self.url)
+
+        self.call(
+            [self.host_git, "clone", self.mirror_dir, directory],
+            fail="Failed to copy repo",
+        )
+        
+        self.call(
+            [self.host_git, "remote", "set-url", "origin", url],
+            cwd=directory,
+            fail=f"Failed to fix remote",
+        )
+
+        self.call(
+            [self.host_git, "checkout", sha],
+            cwd=directory,
+            fail=f"Failed to checkout {sha}",
+        )
 
 
 def setup():
