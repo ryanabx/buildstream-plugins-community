@@ -156,13 +156,8 @@ def stage_repo(mirror_dir, tag, sha, directory, log):
 
         with Repo.init(directory) as dest:
             log.status(f"Adding {len(objects)} objects")
-            # Takes a Sequence[Tuple[ShaFile, Optional[str]]] in theory,
-            # but in practice second field of tuple is ignored
-            # and len() is called on the sequence (so it needs to be a
-            # list, not an iterator)
-            dest.object_store.add_objects(
-                [(o, None) for o in objects.values()]
-            )
+            for obj in objects.values():
+                dest.object_store.add_object(obj)
 
             if tag:
                 dest.refs[tag_ref] = tag_obj.id
