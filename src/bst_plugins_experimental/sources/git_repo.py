@@ -73,101 +73,53 @@ def init_repo(mirror_dir):
         return Repo(mirror_dir, bare=True)
 
 
-def stage_repo(mirror_dir, tag, sha, directory, log):
-    """
-    Stage a checkout of the repository at mirror_dir, with a minimal repo that is just enough for
-    common operations (like `git describe --dirty` and `git log .`).
+def collect_objects(mirror, commit, base):
+    if commit == base:
+        commits = {commit}
+    else:
+        commits = {
+            entry.commit
+            for entry in mirror.get_walker(commit.id, base.parents)
+        }
 
-    sha is the commit sha to stage and tag is the tag that should be staged so that `git describe`
-    is relative to it (could point to the same commit).
-    log is the logging context (e.g. bst plugin).
-    """
+    # All the tree objects. `git log .` and `git describe --dirty` need them
+    trees = set(commit.tree for commit in commits)
+    objects = set()
 
-    with init_repo(mirror_dir) as repo, log.timed_activity(
-        f"Checking out {sha} from git"
-    ):
-        commit = repo.get_object(sha.encode())
-        commit_id = commit.id.decode()
+    while trees:
+        tree = trees.pop()
 
-        # Compatibility: some older git plugins can generate refs where the sha isn't a commit
-        # if isinstance(commit, Tag):
-        #     log.warn(f"{commit_id} points to a tag, not to a commit")
-        #     commit = repo.get_object(commit.object[1])
+        if tree in objects:
+            continue
+        objects.add(tree)
 
-        log.status(f"Checking out {commit_id}")
+        for _, mode, sha in mirror[tree].items():
+            if S_ISDIR(mode):
+                trees.add(sha)
 
-        objects = {}
-        if tag:
-            tag_ref = f"refs/tags/{tag}".encode()
-            tag_obj = repo[tag_ref]
+    objects = {mirror[sha] for sha in objects}
 
-            if tag_obj.type_name == b"tag":
-                objects[tag_obj.id] = tag_obj
-                base = repo[tag_obj.object[1]]
-            else:
-                base = tag_obj
-        else:
-            base = commit
+    return commits | objects
 
-        # I've seen this once at least: a tag that points to a tag, but we don't go recursing
-        if isinstance(base, Tag):
-            base = repo.get_object(base.object[1])
 
-        assert isinstance(
-            base, Commit
-        ), f"Tag {tag} does not point to a commit (type {type(tag_obj)}"
+def stage_repository(mirror, directory, objects, refs):
+    shallow = {
+        obj.id
+        for obj in objects
+        if isinstance(obj, Commit) and not objects.issuperset(obj.parents)
+    }
 
-        log.debug(
-            f"Staging commit {commit.id.decode()}, base {base.id.decode()}"
-        )
+    with Repo.init(directory) as dest:
+        for obj in objects:
+            dest.object_store.add_object(obj)
 
-        if commit == base:
-            objects[commit.id] = commit
-        else:
-            for entry in repo.get_walker(commit.id, base.parents):
-                objects[entry.commit.id] = entry.commit
+        for ref, target in refs.items():
+            dest.refs[ref] = target
+        dest.update_shallow(shallow, [])
 
-        # The shallow bases
-        shallow = [base.id]
-
-        # All the tree objects. `git log .` and `git describe --dirty` need them
-        trees = set()
-
-        def collect_trees(repo, root_sha):
-            if root_sha in trees:
-                return
-            trees.add(root_sha)
-
-            for _, mode, sha in repo[root_sha].items():
-                if S_ISDIR(mode):
-                    collect_trees(repo, sha)
-
-        for obj in objects.values():
-            if not isinstance(obj, Commit):
-                continue
-
-            if not all(p in objects for p in obj.parents):
-                shallow.append(obj.id)
-
-            collect_trees(repo, obj.tree)
-
-        for tree in trees:
-            objects[tree] = repo[tree]
-
-        with Repo.init(directory) as dest:
-            log.status(f"Adding {len(objects)} objects")
-            for obj in objects.values():
-                dest.object_store.add_object(obj)
-
-            if tag:
-                dest.refs[tag_ref] = tag_obj.id
-
-            dest.refs[b"HEAD"] = commit.id
-            dest.update_shallow(shallow, [])
-
-        # checkout
-        with Repo(directory, object_store=repo.object_store) as dest:
-            dest.reset_index(commit.tree)
+    # checkout
+    with Repo(directory, object_store=mirror.object_store) as dest:
+        dest.reset_index()
 
 
 def git_describe(repo, revision):
@@ -463,8 +415,36 @@ class GitSource(Source):
 
     def stage(self, directory):
         tag, _, sha = REF_REGEX.match(self.ref).groups()
+        self.status(f"Checking out {sha}")
 
-        stage_repo(self.mirror_dir, tag, sha, directory, self)
+        with Repo(self.mirror_dir, bare=True) as mirror:
+            refs = {b"HEAD": sha.encode()}
+            tag_objects = set()
+
+            commit = mirror[sha.encode()]
+            base = mirror[sha.encode()]
+
+            if tag:
+                tag_ref = f"refs/tags/{tag}".encode()
+                tag_target = mirror[tag_ref]
+                refs[tag_ref] = tag_target.id
+
+                if isinstance(tag_target, Tag):
+                    # Annotated tag
+                    tag_objects.add(tag_target)
+                    tag_target = mirror[tag_target.object[1]]
+
+                assert isinstance(
+                    tag_target, Commit
+                ), f"Tag {tag} does not point to a commit (type {type(tag_target)}"
+
+                base = tag_target
+
+            objects = collect_objects(mirror, commit, base)
+            self.status(f"Adding {len(objects)} objects")
+
+            # `|` means union
+            stage_repository(mirror, directory, tag_objects | objects, refs)
 
 
 def setup():
