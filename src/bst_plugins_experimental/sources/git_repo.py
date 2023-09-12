@@ -13,7 +13,7 @@ from buildstream import Source, SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
 
 from dulwich.repo import Repo
-from dulwich.objects import Commit, Tag
+from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
 from dulwich.errors import GitProtocolError
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
@@ -73,9 +73,11 @@ def init_repo(mirror_dir):
         return Repo(mirror_dir, bare=True)
 
 
-def collect_objects(mirror, commit, base):
+def collect_objects(mirror, commit, base, trees_only):
     if commit == base:
         commits = {commit}
+    elif base is None:
+        commits = {entry.commit for entry in mirror.get_walker(commit.id)}
     else:
         commits = {
             entry.commit
@@ -96,13 +98,15 @@ def collect_objects(mirror, commit, base):
         for _, mode, sha in mirror[tree].items():
             if S_ISDIR(mode):
                 trees.add(sha)
+            elif not trees_only and not S_ISGITLINK(mode):
+                objects.add(sha)
 
     objects = {mirror[sha] for sha in objects}
 
     return commits | objects
 
 
-def stage_repository(mirror, directory, objects, refs):
+def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
     shallow = {
         obj.id
         for obj in objects
@@ -110,12 +114,21 @@ def stage_repository(mirror, directory, objects, refs):
     }
 
     with Repo.init(directory) as dest:
-        for obj in objects:
-            dest.object_store.add_object(obj)
+        if pack:
+            dest.object_store.add_objects([(obj, None) for obj in objects])
+        else:
+            for obj in objects:
+                dest.object_store.add_object(obj)
 
         for ref, target in refs.items():
             dest.refs[ref] = target
+
         dest.update_shallow(shallow, [])
+
+        conf = dest.get_config()
+        for remote, url in remotes.items():
+            conf.set(("remote", remote), "url", url)
+        conf.write_to_path()
 
     # checkout
     with Repo(directory, object_store=mirror.object_store) as dest:
@@ -440,11 +453,61 @@ class GitSource(Source):
 
                 base = tag_target
 
-            objects = collect_objects(mirror, commit, base)
+            objects = collect_objects(mirror, commit, base, True)
             self.status(f"Adding {len(objects)} objects")
 
             # `|` means union
-            stage_repository(mirror, directory, tag_objects | objects, refs)
+            stage_repository(
+                mirror, directory, tag_objects | objects, refs, {}, pack=False
+            )
+
+    def init_workspace(self, directory):
+        tag, _, sha = REF_REGEX.match(self.ref).groups()
+        self.status(f"Checking out {sha}")
+
+        with Repo(self.mirror_dir, bare=True) as mirror:
+            refs = {b"HEAD": sha.encode()}
+            remotes = {"origin": self.translate_url(self.url)}
+
+            commit = mirror[sha.encode()]
+            objects = collect_objects(mirror, commit, None, False)
+
+            tag_objects = set()
+
+            for tag, tag_sha in mirror.refs.as_dict(b"refs/tags").items():
+                tag_ref = b"refs/tags/" + tag
+                tag_target = mirror[tag_sha]
+                tag_obj = None
+
+                if isinstance(tag_target, Commit):
+                    if tag_target in objects:
+                        refs[tag_ref] = tag_target
+
+                    continue
+
+                # Annotated tag
+                tag_obj = tag_target
+                tag_target = mirror[tag_target.object[1]]
+
+                assert isinstance(
+                    tag_target, Commit
+                ), f"Tag {tag} does not point to a commit (type {type(tag_target)}"
+
+                if tag_target in objects:
+                    tag_objects.add(tag_obj)
+                    refs[tag_ref] = tag_obj.id
+
+            self.status(f"Adding {len(objects)} objects")
+
+            # `|` means union
+            stage_repository(
+                mirror,
+                directory,
+                tag_objects | objects,
+                refs,
+                remotes,
+                pack=True,
+            )
 
 
 def setup():
