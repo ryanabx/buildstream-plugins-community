@@ -3,6 +3,12 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.8
+===============================
+o git_repo performance improvements, .netrc support, explicit workspace support
+  and documentation
+
+===============================
 bst-plugins-experimental 1.95.7
 ===============================
 o git_repo plugin fetch performance improvements for staging
