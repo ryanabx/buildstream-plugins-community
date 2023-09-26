@@ -15,12 +15,12 @@ from buildstream.utils import url_directory_name
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
-from dulwich.errors import GitProtocolError
+from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
 
 
 REF_REGEX = re.compile(r"(?:(.*)(?:-(\d+)-g))?([0-9a-f]{40})")
-SPLITTER_REGEX = re.compile(r"[a-zA-Z]+|[0-9]+")
+SPLITTER_REGEX = re.compile(rb"[a-zA-Z]+|[0-9]+")
 
 
 def pattern_to_regex(pattern):
@@ -31,9 +31,11 @@ def pattern_to_regex(pattern):
     refs/tags/ and refs/heads.
     """
     if pattern.startswith("refs/"):
-        return re.compile(fnmatch.translate(pattern))
+        return re.compile(fnmatch.translate(pattern).encode())
 
-    return re.compile("refs/(heads|tags)/" + fnmatch.translate(pattern))
+    return re.compile(
+        ("refs/(heads|tags)/" + fnmatch.translate(pattern)).encode()
+    )
 
 
 def version_sort_key(elt):
@@ -46,6 +48,23 @@ def version_sort_key(elt):
         (-1, part) if part.isalpha() else (int(part), "")
         for part in SPLITTER_REGEX.findall(elt)
     ]
+
+
+def get_matching_refs(refs, tracking, exclude):
+    real_refs = {ref for ref in refs if not ref.endswith(b"^{}")}
+    matching_regex = pattern_to_regex(tracking)
+
+    matching_refs = [ref for ref in real_refs if matching_regex.match(ref)]
+
+    if exclude:
+        exclude_regexs = [pattern_to_regex(pattern) for pattern in exclude]
+        matching_refs = [
+            ref
+            for ref in matching_refs
+            if not any(regex.match(ref) for regex in exclude_regexs)
+        ]
+
+    return matching_refs
 
 
 def get_netrc_credentials(url):
@@ -199,38 +218,77 @@ class GitMirror(SourceFetcher):
 
             self.source.status(f"Fetching {self.sha}")
 
-            def wants(refs, depth=None):
-                wanted = set()
+            # Git protocol version 2 allows requesting any object, not necessarily an object
+            # pointed to by a ref. Unfortunately, dulwich doesn't support protocol version 2.
+            # In practice a lot of version 2 servers accept this even when speaking protocol
+            # version 1. We try to take advantage of this by requesting exact refs.
+            def exact_want(refs, depth=None):
+                wanted = set([self.sha.encode()])
+                if not self.tagref:
+                    return wanted
+
+                if self.tagref in refs:
+                    wanted.add(refs[self.tagref])
+                    return wanted
+
+                raise SourceError(
+                    f"ref {self.tagref.decode()} not found in remote {url}"
+                )
+
+            # Another optimisation we can do is to request all the refs that match what we're
+            # tracking. This is almost guaranteed to get us what we need without downloading
+            # everything.
+            def track_want(refs, depth=None):
+                wanted_refs = get_matching_refs(
+                    refs, self.source.tracking, self.source.exclude
+                )
+
                 if self.tagref:
-                    if self.tagref in refs:
-                        wanted.add(refs[self.tagref])
-                    else:
-                        raise SourceError(
-                            f"ref {self.tagref.decode()} not found in remote {url}"
-                        )
+                    wanted_refs.append(self.tagref)
 
-                if self.sha.encode() in refs.values():
-                    wanted.add(self.sha.encode())
-                else:
-                    # we want everything
-                    self.source.warn(
-                        f"No ref matches {self.sha}, downloading everything."
-                    )
-                    wanted.update(refs.values())
-
+                self.source.status(
+                    "fetching tracked refs",
+                    detail=b"\n".join(wanted_refs).decode(),
+                )
+                wanted = {refs[ref] for ref in wanted_refs}
                 return wanted
 
             credentials = get_netrc_credentials(url)
             client, path = get_transport_and_path(url, **credentials)
 
             try:
-                remote_refs = client.fetch(
-                    path, repo, determine_wants=wants, depth=self.depth
-                )
-            except (GitProtocolError, HTTPUnauthorized) as e:
+                try:
+                    remote_refs = client.fetch(
+                        path,
+                        repo,
+                        determine_wants=exact_want,
+                        depth=self.depth,
+                    )
+                except GitProtocolError as e:
+                    if "not our ref" not in str(e):
+                        raise
+
+                    remote_refs = client.fetch(
+                        path,
+                        repo,
+                        determine_wants=track_want,
+                        depth=self.depth,
+                    )
+
+                    # Fall back to downloading everything
+                    if self.sha.encode() not in repo:
+                        remote_refs = client.fetch(
+                            path, repo, depth=self.depth
+                        )
+            except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as e:
                 raise SourceError(f"failed to fetch: {e}") from e
-            except Exception as e:
-                # should be more specific
+            except NotImplementedError as e:
+                self.source.warn(f"not implemented {e}")
+                if client.dumb:
+                    raise SourceError(
+                        "Fetching from a dumb repository is not currently supported, "
+                        "please set up a mirror on a smart server"
+                    ) from e
                 raise SourceError(f"failed to fetch: {e}") from e
 
             # check that we actually pulled the required commit
@@ -262,6 +320,7 @@ class GitMirror(SourceFetcher):
                     ):
                         extra_haves.append(remote_refs[peeled_ref])
                         extra_wants.append(remote_refs[ref])
+
             if extra_wants:
                 self.source.status(f"Fetching {len(extra_wants)} extra tags")
                 f, commit, abort = repo.object_store.add_pack()
@@ -376,36 +435,26 @@ class GitSource(Source):
         except (GitProtocolError, HTTPUnauthorized) as exc:
             raise SourceError(f"Failed to track {url}") from exc
 
-        refs_dict = {k.decode(): v.decode() for k, v in refs.items()}
-
-        real_refs = {ref for ref in refs_dict if not ref.endswith("^{}")}
-        matching_regex = pattern_to_regex(self.tracking)
-
-        matching_refs = [ref for ref in real_refs if matching_regex.match(ref)]
-
-        if self.exclude:
-            exclude_regexs = [
-                pattern_to_regex(pattern) for pattern in self.exclude
-            ]
-            matching_refs = [
-                ref
-                for ref in matching_refs
-                if not any(regex.match(ref) for regex in exclude_regexs)
-            ]
-
+        matching_refs = get_matching_refs(refs, self.tracking, self.exclude)
         if not matching_refs:
             raise SourceError("No matching refs")
 
-        self.debug("Refs to be tracked", detail="\n".join(matching_refs))
+        self.debug(
+            "Refs to be tracked", detail=b"\n".join(matching_refs).decode()
+        )
 
         ref = max(matching_refs, key=version_sort_key)
 
         # peel the ref if possible
-        peeled_ref = ref + "^{}"
-        if peeled_ref in refs_dict:
-            resolved = refs_dict[peeled_ref]
+        peeled_ref = ref + b"^{}"
+        if peeled_ref in refs:
+            resolved = refs[peeled_ref]
         else:
-            resolved = refs_dict[ref]
+            resolved = refs[ref]
+
+        # Use str instead of bytes from here on
+        ref = ref.decode()
+        resolved = resolved.decode()
 
         self.status(f"Tracked {ref}: {resolved}")
 
