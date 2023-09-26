@@ -1,3 +1,36 @@
+"""
+git_repo - plugin for git repo handling
+==============================================
+
+**Usage:**
+
+.. code:: yaml
+
+   # Specify the ostree source kind
+   kind: git_repo
+
+   # Specify the repository url, using an alias defined
+   # in your project configuration is recommended.
+   url: upstream:repo.git
+
+   # Optionally specify a tracking branch or tag, this
+   # will be used to update the 'ref' when refreshing the pipeline.
+   track: release-*
+
+   # Specify the commit checksum, this must be specified in order
+   # to checkout sources and build, but can be automatically
+   # updated if the 'track' attribute was specified.
+   ref: release-3.0-0-gcad743283c43c776d03ae05578f353f728be62e3
+
+   # Specify tracks to exclude in case there's eg bad tags by upstream
+   exclude:
+   - release-3.0.1
+
+   # Declare the format of ref after tracking. When tracking branches,
+   # fetching will be required if sha1 is not used
+   ref-format: git-decsribe
+"""
+
 import fnmatch
 import re
 import os
