@@ -33,6 +33,14 @@ except ImportError:
     sys.exit(1)
 
 ###############################################################################
+#                             Load the version                                #
+###############################################################################
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
+from bst_plugins_experimental import (  # pylint: disable=wrong-import-position
+    __version__,
+)
+
+###############################################################################
 #                             Parse README                                    #
 ###############################################################################
 with open(
@@ -44,7 +52,7 @@ with open(
 
 setup(
     name="bst-plugins-experimental",
-    version="1.95.7",
+    version=__version__,
     description="A collection of experimental BuildStream plugins.",
     long_description=long_description,
     long_description_content_type="text/x-rst; charset=UTF-8",
