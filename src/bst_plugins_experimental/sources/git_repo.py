@@ -6,7 +6,7 @@ git_repo - plugin for git repo handling
 
 .. code:: yaml
 
-   # Specify the ostree source kind
+   # Specify the git_repo source kind
    kind: git_repo
 
    # Specify the repository url, using an alias defined
@@ -15,6 +15,8 @@ git_repo - plugin for git repo handling
 
    # Optionally specify a tracking branch or tag, this
    # will be used to update the 'ref' when refreshing the pipeline.
+   # Tracking supports globs that can be used to filter wanted
+   # tag from repository.
    track: release-*
 
    # Specify the commit checksum, this must be specified in order
@@ -27,8 +29,10 @@ git_repo - plugin for git repo handling
    - release-3.0.1
 
    # Declare the format of ref after tracking. When tracking branches,
-   # fetching will be required if sha1 is not used
-   ref-format: git-decsribe
+   # fetching will be required if sha1 is not used. If git-describe is
+   # given, ref follows output of `git describe`. Regardless of format,
+   # `git describe` and `git log -1` are expected to work in the sandbox.
+   ref-format: git-describe
 """
 
 import fnmatch
