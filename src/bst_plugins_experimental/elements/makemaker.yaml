@@ -17,7 +17,7 @@ variables:
     perl Makefile.PL PREFIX=%{prefix} DESTDIR=%{install-root}
 
   make: make
-  make-install: make install
+  make-install: make pure_install
 
 config:
 

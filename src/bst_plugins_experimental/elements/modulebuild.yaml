@@ -17,7 +17,7 @@ variables:
     perl Build.PL --prefix "%{install-root}%{prefix}"
 
   perl-build: ./Build
-  perl-install: ./Build install
+  perl-install: ./Build pure_install
 
 config:
 
