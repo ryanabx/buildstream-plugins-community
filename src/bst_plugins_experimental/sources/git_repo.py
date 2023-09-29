@@ -108,13 +108,15 @@ def get_netrc_credentials(url):
     p = urlparse(url)
     if p.scheme != "https":
         return {}
+    try:
+        n = netrc.netrc()
+        creds = n.authenticators(p.hostname)
 
-    n = netrc.netrc()
-    creds = n.authenticators(p.hostname)
-
-    if creds is not None:
-        # creds is a tuple (username, account, password)
-        return {"username": creds[0], "password": creds[2]}
+        if creds is not None:
+            # creds is a tuple (username, account, password)
+            return {"username": creds[0], "password": creds[2]}
+    except FileNotFoundError:
+        pass
 
     return {}
 
