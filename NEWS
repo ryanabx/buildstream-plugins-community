@@ -3,6 +3,12 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.9
+===============================
+o git_repo netrc fixed not to throw exception when no netrc present
+o make_maker and modulebuild now call make pure_install instead of make install
+
+===============================
 bst-plugins-experimental 1.95.8
 ===============================
 o git_repo performance improvements, .netrc support, explicit workspace support
