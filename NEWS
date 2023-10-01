@@ -3,6 +3,11 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.10
+===============================
+o git_repo fixed crash when creating workspaces
+
+===============================
 bst-plugins-experimental 1.95.9
 ===============================
 o git_repo netrc fixed not to throw exception when no netrc present
