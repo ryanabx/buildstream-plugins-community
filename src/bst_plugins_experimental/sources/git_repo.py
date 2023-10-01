@@ -569,7 +569,7 @@ class GitSource(Source):
 
                 if isinstance(tag_target, Commit):
                     if tag_target in objects:
-                        refs[tag_ref] = tag_target
+                        refs[tag_ref] = tag_target.id
 
                     continue
 
