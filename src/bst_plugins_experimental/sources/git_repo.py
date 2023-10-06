@@ -88,7 +88,7 @@ def version_sort_key(elt):
 
 
 def get_matching_refs(refs, tracking, exclude):
-    real_refs = {ref for ref in refs if not ref.endswith(b"^{}")}
+    real_refs = {ref for ref in refs if not ref.endswith(ANNOTATED_TAG_SUFFIX)}
     matching_regex = pattern_to_regex(tracking)
 
     matching_refs = [ref for ref in real_refs if matching_regex.match(ref)]
@@ -486,7 +486,7 @@ class GitSource(Source):
         ref = max(matching_refs, key=version_sort_key)
 
         # peel the ref if possible
-        peeled_ref = ref + b"^{}"
+        peeled_ref = ref + ANNOTATED_TAG_SUFFIX
         if peeled_ref in refs:
             resolved = refs[peeled_ref]
         else:
