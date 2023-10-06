@@ -165,10 +165,11 @@ def collect_objects(mirror, commit, base, trees_only):
 
 
 def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
+    object_ids = {obj.id for obj in objects}
     shallow = {
         obj.id
         for obj in objects
-        if isinstance(obj, Commit) and not objects.issuperset(obj.parents)
+        if isinstance(obj, Commit) and not object_ids.issuperset(obj.parents)
     }
 
     with Repo.init(directory) as dest:
