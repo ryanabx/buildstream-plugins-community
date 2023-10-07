@@ -429,7 +429,7 @@ class GitSource(Source):
         pass
 
     def get_unique_key(self):
-        return {"ref": self.ref}
+        return {"ref": self.ref, "bugfix": 1}
 
     # loading and saving refs
     def load_ref(self, node):
