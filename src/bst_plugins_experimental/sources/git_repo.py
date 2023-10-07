@@ -42,7 +42,7 @@ import threading
 import netrc
 
 from enum import Enum
-from stat import S_ISDIR
+from stat import S_ISDIR, S_ISLNK
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -156,7 +156,7 @@ def collect_objects(mirror, commit, base, trees_only):
         for _, mode, sha in mirror[tree].items():
             if S_ISDIR(mode):
                 trees.add(sha)
-            elif not trees_only and not S_ISGITLINK(mode):
+            elif S_ISLNK(mode) or (not trees_only and not S_ISGITLINK(mode)):
                 objects.add(sha)
 
     objects = {mirror[sha] for sha in objects}
