@@ -3,6 +3,13 @@ Next Version
 ================
 
 ===============================
+bst-plugins-experimental 1.95.11
+===============================
+o git_repo fixed to stage objects for symbolic links
+o git_repo fixed regression introduced in 1.95.8 where all commits were marked as
+  shallow for non-tag commits
+
+===============================
 bst-plugins-experimental 1.95.10
 ===============================
 o git_repo fixed crash when creating workspaces
