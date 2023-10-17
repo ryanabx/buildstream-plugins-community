@@ -54,39 +54,34 @@ class CpanSource(Source):
 
     def configure(self, node):
         node.validate_keys(
-            ["url", "name", "sha256sum", "index"] + Source.COMMON_CONFIG_KEYS
+            ["name", "suffix", "sha256sum", "index"]
+            + Source.COMMON_CONFIG_KEYS
         )
 
         self.load_ref(node)
         self.name = node.get_str("name", None)
         if self.name is None:
             raise SourceError(f"{self}: Missing name")
-        self.index = node.get_str("index", "https://cpan.metacpan.org/")
-        self.scheme = node.get_str("scheme", None)
-        if self.scheme is None and self.index == "https://cpan.metacpan.org/":
-            self.scheme = "cpan"
+        self.orig_index = node.get_str("index", "https://cpan.metacpan.org/")
+        self.index = self.translate_url(self.orig_index)
 
     def preflight(self):
         pass
 
     def get_unique_key(self):
-        return [self.url, self.sha256sum]
+        return [self.suffix, self.sha256sum]
 
     def load_ref(self, node):
         self.sha256sum = node.get_str("sha256sum", None)
-        self.url = node.get_str("url", None)
-        if self.url is not None:
-            self.translated_url = self.translate_url(self.url)
-        else:
-            self.translated_url = None
+        self.suffix = node.get_str("suffix", None)
 
     def get_ref(self):
-        if self.url is None or self.sha256sum is None:
+        if self.suffix is None or self.sha256sum is None:
             return None
-        return {"url": self.url, "sha256sum": self.sha256sum}
+        return {"suffix": self.suffix, "sha256sum": self.sha256sum}
 
     def set_ref(self, ref, node):
-        node["url"] = self.url = ref["url"]
+        node["suffix"] = self.suffix = ref["suffix"]
         node["sha256sum"] = self.sha256sum = ref["sha256sum"]
 
     def track(self):
@@ -115,11 +110,7 @@ class CpanSource(Source):
                 f'{self}: "{self.name}" not found in {self.index}'
             )
 
-        if self.scheme:
-            self.url = f"{self.scheme}:{BY_AUTHOR}{found}"
-        else:
-            self.url = f"{self.index}{BY_AUTHOR}{found}"
-        self.translated_url = f"{self.index}{BY_AUTHOR}{found}"
+        self.suffix = BY_AUTHOR + found
         self.sha256sum = self.fetch()
         return self.get_ref()
 
@@ -132,11 +123,13 @@ class CpanSource(Source):
         return os.path.join(self._get_mirror_dir(), sha or self.sha256sum)
 
     def fetch(self):
+        url = self.index + self.suffix
+
         # More or less copied from _downloadablefilesource.py
         try:
             with self.tempdir() as tempdir:
-                default_name = os.path.basename(self.translated_url)
-                request = urllib.request.Request(self.translated_url)
+                default_name = os.path.basename(url)
+                request = urllib.request.Request(url)
                 request.add_header("Accept", "*/*")
                 request.add_header("User-Agent", "BuildStream/1")
 
@@ -161,7 +154,7 @@ class CpanSource(Source):
             OSError,
         ) as e:
             raise SourceError(
-                f"{self}: Error mirroring {self.translated_url}: {e}",
+                f"{self}: Error mirroring {url}: {e}",
                 temporary=True,
             ) from e
 
@@ -170,7 +163,7 @@ class CpanSource(Source):
             raise SourceError(
                 f"{self}: Cannot find mirror file {self._get_mirror_file()}"
             )
-        if self.translated_url.endswith(".zip"):
+        if self.suffix.endswith(".zip"):
             with zipfile.ZipFile(self._get_mirror_file(), mode="r") as zipf:
                 exec_rights = (stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO) & ~(
                     stat.S_IWGRP | stat.S_IWOTH
