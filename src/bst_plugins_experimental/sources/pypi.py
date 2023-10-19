@@ -21,106 +21,21 @@
 #         Seppo Yli-Olli <seppo.yli-olli@iki.fi>
 #         Abderrahim Kitouni <akitouni@gnome.org>
 
-import contextlib
 import os
 import re
 import fnmatch
-import shutil
-import tarfile
-import zipfile
-import stat
-import urllib.request
-import json
 
-from buildstream import Source, SourceError, SourceFetcher, utils
+import requests
 import packaging.utils
 
+from buildstream import Source, SourceError
+from buildstream.utils import url_directory_name
 
-def strip_top_dir(members, attr):
-    for member in members:
-        path = getattr(member, attr)
-        trail_slash = path.endswith("/")
-        path = path.rstrip("/")
-        splitted = getattr(member, attr).split("/", 1)
-        if len(splitted) == 2:
-            new_path = splitted[1]
-            if trail_slash:
-                new_path += "/"
-            setattr(member, attr, new_path)
-            yield member
+from ._utils import HTTPFetcher, TarStager, ZipStager
 
 
 # We do not support parsing HTML
 ACCEPT = "application/vnd.pypi.simple.v1+json"
-
-
-class Downloader(SourceFetcher):
-    def __init__(self, source, url, name):
-        super().__init__()
-        self.mark_download_url(url)
-        self.suffix = None
-        self.sha256sum = None
-        self.source = source
-        self.url = url
-        self.mirror_directory = os.path.join(
-            self.source.get_mirror_directory(), utils.url_directory_name(name)
-        )
-
-    @property
-    def mirror_file(self):
-        return os.path.join(self.mirror_directory, self.sha256sum)
-
-    def fetch(self, alias_override=None):
-        baseurl = self.source.translate_url(
-            self.url, alias_override=alias_override
-        )
-        url = baseurl + self.suffix
-        # Loosely based on _downloadablefilesource.py
-
-        with contextlib.ExitStack() as stack:
-            stack.enter_context(
-                self.source.timed_activity("Fetching from {}".format(url))
-            )
-            try:
-                tempdir = stack.enter_context(self.source.tempdir())
-                default_name = os.path.basename(url)
-                request = urllib.request.Request(url)
-                request.add_header("Accept", "*/*")
-                request.add_header("User-Agent", "BuildStream/2")
-
-                response = stack.enter_context(urllib.request.urlopen(request))
-                info = response.info()
-                filename = info.get_filename(default_name)
-                filename = os.path.basename(filename)
-                local_file = os.path.join(tempdir, filename)
-
-                with open(local_file, "wb") as dest:
-                    shutil.copyfileobj(response, dest)
-                response.close()
-
-                os.makedirs(self.mirror_directory, exist_ok=True)
-
-                sha256 = self.sha256sum
-                computed = utils.sha256sum(local_file)
-                if sha256 != computed:
-                    raise SourceError(
-                        f"{url} expected hash {sha256}, got {computed}"
-                    )
-                os.rename(local_file, self.mirror_file)
-                return sha256
-
-            except (
-                urllib.error.URLError,
-                urllib.error.ContentTooShortError,
-                OSError,
-            ) as e:
-                raise SourceError(
-                    f"{self}: Error mirroring {url}: {e}", temporary=True
-                ) from e
-
-    def set_ref(self, suffix, sha256sum):
-        self.suffix = suffix
-        self.sha256sum = sha256sum
 
 
 def filter_files(files, matcher):
@@ -185,6 +100,9 @@ class PyPISource(Source):
         node.validate_keys(self.KEYS)
 
         self.name = node.get_str("name")
+        self.suffix = ""
+        self.sha256sum = None
+        self.fetcher = None
 
         self.matcher = Matcher(
             node.get_bool("prereleases", False),
@@ -192,56 +110,63 @@ class PyPISource(Source):
             node.get_str_list("exclude", []),
         )
 
-        self.original_url = node.get_str("url", self.STORAGE_ROOT)
+        self.mirror_directory = os.path.join(
+            self.get_mirror_directory(), url_directory_name(self.name)
+        )
 
-        self.mark_download_url(self.original_url)
-        self.fetcher = Downloader(self, self.original_url, self.name)
+        self.base_url = node.get_str("url", self.STORAGE_ROOT)
+        self.mark_download_url(self.base_url)
+
         self.load_ref(node)
-
-    @property
-    def url(self):
-        return self.translate_url(self.original_url)
 
     def preflight(self):
         pass
 
     def get_unique_key(self):
-        return [self.fetcher.suffix, self.fetcher.sha256sum]
+        return [self.suffix, self.sha256sum]
 
     def load_ref(self, node):
         ref_mapping = node.get_mapping("ref", None)
         if ref_mapping:
-            self.fetcher.set_ref(
-                ref_mapping.get_str("suffix"),
-                ref_mapping.get_str("sha256sum"),
+            self.suffix = ref_mapping.get_str("suffix")
+            self.sha256sum = ref_mapping.get_str("sha256sum")
+            self.fetcher = HTTPFetcher(
+                self,
+                self.mirror_directory,
+                self.base_url,
+                self.suffix,
+                self.sha256sum,
             )
 
     def get_ref(self):
-        if self.fetcher.suffix and self.fetcher.sha256sum:
+        if self.suffix and self.sha256sum:
             return {
-                "sha256sum": self.fetcher.sha256sum,
-                "suffix": self.fetcher.suffix,
+                "sha256sum": self.sha256sum,
+                "suffix": self.suffix,
             }
         return None
 
     def set_ref(self, ref, node):
-        self.fetcher.set_ref(ref["suffix"], ref["sha256sum"])
+        self.suffix = ref["suffix"]
+        self.sha256sum = ref["sha256sum"]
         node["ref"] = ref
 
     def track(self):
-        request = urllib.request.Request(
-            self.REST_API.format(name=self.name), headers={"ACCEPT": ACCEPT}
-        )
-        with urllib.request.urlopen(request) as response:
-            payload = json.loads(response.read())
+        url = self.REST_API.format(name=self.name)
+        resp = requests.get(url, headers={"ACCEPT": ACCEPT}, timeout=10)
+
+        if not resp.ok:
+            raise SourceError(
+                f"{url} returned HTTP Error {resp.status_code}: {resp.reason}"
+            )
+
+        payload = resp.json()
 
         if not payload["files"]:
-            raise SourceError(
-                f"{self}: Cannot find any tracking for {self.name}"
-            )
+            raise SourceError(f"Cannot find any tracking for {self.name}")
         files = filter_files(payload["files"], self.matcher)
         if not files:
-            self.warn("{self}: No matching release found")
+            self.warn("No matching release found")
             return None
 
         latest = files[max(files)]
@@ -251,43 +176,15 @@ class PyPISource(Source):
         }
 
     def stage(self, directory):
-        if not os.path.exists(self.fetcher.mirror_file):
-            raise SourceError(
-                f"{self}: Cannot find mirror file {self.fetcher.mirror_file}"
-            )
-        if self.url.endswith(".zip"):
-            with zipfile.ZipFile(self.fetcher.mirror_file, mode="r") as zipf:
-                exec_rights = (stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO) & ~(
-                    stat.S_IWGRP | stat.S_IWOTH
-                )
-                noexec_rights = exec_rights & ~(
-                    stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
-                )
-                # Taken from zip plugin. It is needed to ensure reproducibility of permissions
-                for member in strip_top_dir(zipf.infolist(), "filename"):
-                    written = zipf.extract(member, path=directory)
-                    rel = os.path.relpath(written, start=directory)
-                    assert not os.path.isabs(rel)
-                    rel = os.path.dirname(rel)
-                    while rel:
-                        os.chmod(os.path.join(directory, rel), exec_rights)
-                        rel = os.path.dirname(rel)
-
-                    if os.path.islink(written):
-                        pass
-                    elif os.path.isdir(written):
-                        os.chmod(written, exec_rights)
-                    else:
-                        os.chmod(written, noexec_rights)
+        if self.suffix.endswith(".zip"):
+            stager = ZipStager(self.fetcher.mirror_file)
         else:
-            with tarfile.open(self.fetcher.mirror_file, "r:gz") as tar:
-                tar.extractall(
-                    path=directory,
-                    members=strip_top_dir(tar.getmembers(), "path"),
-                )
+            stager = TarStager(self.fetcher.mirror_file)
+
+        stager.stage(directory)
 
     def is_cached(self):
-        return os.path.isfile(self.fetcher.mirror_file)
+        return self.fetcher.is_cached()
 
     def get_source_fetchers(self):
         return [self.fetcher]
