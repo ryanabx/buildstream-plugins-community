@@ -1,8 +1,11 @@
 import hashlib
 import os
 import contextlib
-import requests
+import stat
+import tarfile
+import zipfile
 
+import requests
 from buildstream import SourceFetcher, SourceError
 
 
@@ -82,3 +85,60 @@ class HTTPFetcher(SourceFetcher):
                 ) from e
 
             return self.sha256sum
+
+
+def _strip_top_dir(members, attr):
+    for member in members:
+        path = getattr(member, attr)
+        trail_slash = path.endswith("/")
+        path = path.rstrip("/")
+        splitted = getattr(member, attr).split("/", 1)
+        if len(splitted) == 2:
+            new_path = splitted[1]
+            if trail_slash:
+                new_path += "/"
+            setattr(member, attr, new_path)
+            yield member
+
+
+class TarStager:
+    def __init__(self, mirror_file):
+        self.mirror_file = mirror_file
+
+    def stage(self, directory):
+        with tarfile.open(self.mirror_file, "r:gz") as tar:
+            tar.extractall(
+                path=directory,
+                members=_strip_top_dir(tar.getmembers(), "path"),
+            )
+
+
+class ZipStager:
+    def __init__(self, mirror_file):
+        self.mirror_file = mirror_file
+
+    def stage(self, directory):
+        exec_rights = (stat.S_IRWXU | stat.S_IRWXG | stat.S_IRWXO) & ~(
+            stat.S_IWGRP | stat.S_IWOTH
+        )
+        noexec_rights = exec_rights & ~(
+            stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+        )
+
+        with zipfile.ZipFile(self.mirror_file, mode="r") as zipf:
+            # Taken from zip plugin. It is needed to ensure reproducibility of permissions
+            for member in _strip_top_dir(zipf.infolist(), "filename"):
+                written = zipf.extract(member, path=directory)
+                rel = os.path.relpath(written, start=directory)
+                assert not os.path.isabs(rel)
+                rel = os.path.dirname(rel)
+                while rel:
+                    os.chmod(os.path.join(directory, rel), exec_rights)
+                    rel = os.path.dirname(rel)
+
+                if os.path.islink(written):
+                    pass
+                elif os.path.isdir(written):
+                    os.chmod(written, exec_rights)
+                else:
+                    os.chmod(written, noexec_rights)
