@@ -1,6 +1,8 @@
-================
-Next Version
-================
+===============================
+bst-plugins-experimental 1.96.0
+===============================
+o BREAKING CHANGE: change the way url is specified in cpan
+o add support for .netrc authentication to cpan and pypi
 
 ===============================
 bst-plugins-experimental 1.95.11
