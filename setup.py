@@ -91,6 +91,7 @@ setup(
             "cpan = bst_plugins_experimental.sources.cpan",
             "deb = bst_plugins_experimental.sources.deb",
             "git_module = bst_plugins_experimental.sources.git_module",
+            "git_repo = bst_plugins_experimental.sources.git_repo",
             "git_tag = bst_plugins_experimental.sources.git_tag",
             "pypi = bst_plugins_experimental.sources.pypi",
             "quilt = bst_plugins_experimental.sources.quilt",
@@ -106,6 +107,7 @@ setup(
     extras_require={
         "bazel": ["requests"],
         "deb": ["arpy"],
+        "git": ["dulwich"],
     },
     zip_safe=False,
 )
