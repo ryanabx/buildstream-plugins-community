@@ -1,4 +1,9 @@
 ===============================
+bst-plugins-experimental 1.96.1
+===============================
+o Improvements to check_forbidden output when elements are forbidden
+
+===============================
 bst-plugins-experimental 1.96.0
 ===============================
 o BREAKING CHANGE: change the way url is specified in cpan
