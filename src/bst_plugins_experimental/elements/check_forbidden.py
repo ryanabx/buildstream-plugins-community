@@ -49,7 +49,14 @@ class CheckForbiddenElement(Element):
         bad = False
         for dep in elt.dependencies(recurse=False):
             if self._find_bad_dependencies(dep, traversed):
-                self.warn("{} depends on {}".format(elt, dep))
+                self.warn(
+                    "{}:{} depends on {}:{}".format(
+                        elt.project,
+                        elt.name,
+                        dep.project,
+                        dep.name,
+                    )
+                )
                 bad = True
         return bad
 
