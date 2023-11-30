@@ -43,13 +43,14 @@ variables:
 
 # Run premerge commits
 #
-.test-template: &test-template
+.tox-template:
   stage: test
 
   before_script:
   # Diagnostics
   - mount
   - df -h
+  - python3 -mpip install tox-wheel
   - tox --version
 
   script:
@@ -57,13 +58,15 @@ variables:
   - "${TEST_COMMAND}"
 
 test-fixed-debian-10:
-  <<: *test-template
+  extends:
+  - .tox-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-debian:10-${DOCKER_IMAGE_VERSION}
   variables:
     TOXENV: "py37-bst-fixed"
 
 test-fixed-fedora-35:
-  <<: *test-template
+  extends:
+  - .tox-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:35-${DOCKER_IMAGE_VERSION}
   variables:
     TOXENV: "py310-bst-fixed"
@@ -72,13 +75,15 @@ test-fixed-fedora-35:
 # order to conserve CI resources.
 test-master-fedora-35:
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:35-${DOCKER_IMAGE_VERSION}
-  <<: *test-template
+  extends:
+  - .tox-template
   variables:
     TOXENV: "py310-bst-master"
   allow_failure: true
 
 docs:
-  stage: test
+  extends:
+  - .tox-template
   script:
   - tox -e docs
   artifacts:
@@ -86,12 +91,14 @@ docs:
     - doc/build/html
 
 lint:
-  stage: test
+  extends:
+  - .tox-template
   script:
   - tox -e lint
 
 format-check:
-  stage: test
+  extends:
+  - .tox-template
   script:
   - tox -e format-check
 
@@ -99,7 +106,7 @@ format-check:
 #               Upload stage                        #
 #####################################################
 
-# Release documentation on all pushes to master branch.
+# Release documentation on all pushes to master branch and tags.
 #
 pages:
   stage: upload
@@ -112,6 +119,7 @@ pages:
     - public/
   only:
   - master
+  - tags
 
 # Automatically upload to PyPI when a release is tagged.
 #
@@ -120,12 +128,12 @@ pypi-release:
   before_script:
   - |
     python3 -mvenv venv
-    ./venv/bin/pip install twine
+    ./venv/bin/pip install twine build
   script:
   - |
-    ./venv/bin/python setup.py sdist
+    ./venv/bin/build .
   - |
-    ./venv/bin/twine upload --skip-existing dist/*.tar.gz
+    ./venv/bin/twine upload --skip-existing dist/*
   only:
   - /[0-9]+\.[0-9]+\.[0-9]+/
   except:
