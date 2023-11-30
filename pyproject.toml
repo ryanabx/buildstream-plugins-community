@@ -30,8 +30,8 @@ universal = true
 where = ["src"] 
 
 [project.optional-dependencies]
-"bazel" = ["requests"]
-"deb" = ["arpy"]
+bazel = ["requests"]
+deb = ["arpy"]
 
 [project.entry-points."buildstream.plugins.elements"]
 bazel_build = "bst_plugins_experimental.elements.bazel_build"
