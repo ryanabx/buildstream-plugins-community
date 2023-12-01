@@ -44,7 +44,7 @@ def filter_files(files, matcher):
         if file["yanked"]:
             continue
         try:
-            _, version = packaging.utils.parse_sdist_filename(file["filename"])
+            _, version = packaging.utils.parse_sdist_filename(    file["filename"])
         except (
             packaging.utils.InvalidSdistFilename,
             packaging.utils.InvalidVersion,
