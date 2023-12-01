@@ -340,7 +340,7 @@ class BazelSource(Source):
             self.info(
                 "{}: Downloading bazel dependency '{}'".format(self, name)
             )
-            response = requests.get(url)
+            response = requests.get(url, timeout=5 * 60)
 
             if response.status_code != 200:
                 self.log(
