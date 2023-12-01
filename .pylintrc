@@ -80,13 +80,13 @@ confidence=
 #    to also check for those things.
 #
 
-disable=#####################################
+disable=,
+        #####################################
         # Messages that are of no use to us #
         #####################################
         ,
         fixme,
         missing-docstring,
-        no-self-use,
         no-else-continue,
         no-else-return,
         protected-access,
@@ -126,7 +126,6 @@ disable=#####################################
         ##################################
         # Messages related to formatting #
         ##################################
-        bad-continuation,
         line-too-long,
         superfluous-parens,
         consider-using-f-string,
@@ -427,13 +426,6 @@ max-line-length=119
 # Maximum number of lines in a module
 max-module-lines=1000
 
-# List of optional constructs for which whitespace checking is disabled. `dict-
-# separator` is used to allow tabulation in dicts, etc.: {1  : 1,\n222: 2}.
-# `trailing-comma` allows a space between comma and closing bracket: (a, ).
-# `empty-line` allows space-only lines.
-no-space-check=trailing-comma,
-               dict-separator
-
 # Allow the body of a class to be on the same line as the declaration if body
 # contains single statement.
 single-line-class-stmt=no
@@ -470,7 +462,7 @@ int-import-graph=
 
 # Force import order to recognize a module as part of the standard
 # compatibility libraries.
-known-standard-library=
+known-standard-library=os,posixpath
 
 # Force import order to recognize a module as part of a third party library.
 known-third-party=enchant
@@ -535,4 +527,4 @@ valid-metaclass-classmethod-first-arg=mcs
 
 # Exceptions that will emit a warning when being caught. Defaults to
 # "Exception"
-overgeneral-exceptions=Exception
+overgeneral-exceptions=builtin.Exception
