@@ -80,6 +80,10 @@ class HTTPFetcher(SourceFetcher):
         assert self.sha256sum is not None, "sha256sum not known yet"
         return os.path.join(self.mirror_directory, self.sha256sum)
 
+    @property
+    def basename(self):
+        return os.path.basename(self.suffix)
+
     def is_cached(self):
         return os.path.isfile(self.mirror_file)
 
@@ -126,7 +130,7 @@ class HTTPFetcher(SourceFetcher):
                         f"Error mirroring {url}: HTTP Error {resp.status_code}: {resp.reason}"
                     )
 
-                local_file = os.path.join(tempdir, os.path.basename(url))
+                local_file = os.path.join(tempdir, self.basename)
 
                 h = hashlib.sha256()
                 with open(local_file, "wb") as dest:

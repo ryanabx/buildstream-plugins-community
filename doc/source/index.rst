@@ -53,3 +53,4 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/patch_queue
    sources/gnu
    sources/gen_cargo_lock
+   sources/meson_wrap_file
