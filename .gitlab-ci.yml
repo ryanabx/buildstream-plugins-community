@@ -106,7 +106,7 @@ format-check:
 #               Upload stage                        #
 #####################################################
 
-# Release documentation on all pushes to master branch and tags.
+# Release documentation on tags.
 #
 pages:
   stage: upload
@@ -118,7 +118,6 @@ pages:
     paths:
     - public/
   only:
-  - master
   - tags
 
 # Automatically upload to PyPI when a release is tagged.
@@ -131,7 +130,7 @@ pypi-release:
     ./venv/bin/pip install twine build
   script:
   - |
-    ./venv/bin/build .
+    ./venv/bin/python3 -m build .
   - |
     ./venv/bin/twine upload --skip-existing dist/*
   only:
