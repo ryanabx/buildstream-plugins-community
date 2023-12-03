@@ -1,4 +1,10 @@
 ===============================
+bst-plugins-experimental 1.97.0
+===============================
+o Project ported to pyproject. Wheels are now published to pypi
+o Further fixes to check_forbidden error reporting
+
+===============================
 bst-plugins-experimental 1.96.1
 ===============================
 o Improvements to check_forbidden output when elements are forbidden
