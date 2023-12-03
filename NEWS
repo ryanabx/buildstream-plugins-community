@@ -1,4 +1,9 @@
 ===============================
+bst-plugins-experimental 1.97.1
+===============================
+o Bug fixes to release tooling
+
+===============================
 bst-plugins-experimental 1.97.0
 ===============================
 o Project ported to pyproject. Wheels are now published to pypi
