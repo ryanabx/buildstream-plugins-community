@@ -95,6 +95,7 @@ class CollectManifestElement(Element):
     """
 
     BST_MIN_VERSION = "2.0"
+    BST_ARTIFACT_VERSION = 1
 
     def configure(self, node):
         if "path" in node:
@@ -316,7 +317,7 @@ def get_source_locations(sources):
                     "commit": source.mirror.ref,
                 }
             )
-        if source.get_kind() in ["git_tag"]:
+        if source.get_kind() in ["git_repo", "git_tag"]:
             url = source.translate_url(
                 source.mirror.url,
                 alias_override=None,
