@@ -15,8 +15,8 @@ git_repo - plugin for git repo handling
 
    # Optionally specify a tracking branch or tag, this
    # will be used to update the 'ref' when refreshing the pipeline.
-   # Tracking supports globs that can be used to filter wanted
-   # tag from repository.
+   # Tracking supports Unix shell-style globs, as implemented by Python's
+   # fnmatch module,  that can be used to filter wanted tag from repository.
    track: release-*
 
    # Specify the commit checksum, this must be specified in order
