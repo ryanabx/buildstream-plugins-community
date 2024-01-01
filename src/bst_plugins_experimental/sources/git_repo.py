@@ -88,7 +88,7 @@ def version_sort_key(elt):
 
 
 def get_matching_refs(refs, tracking, exclude):
-    real_refs = {ref for ref in refs if not ref.endswith(b"^{}")}
+    real_refs = {ref for ref in refs if not ref.endswith(ANNOTATED_TAG_SUFFIX)}
     matching_regex = pattern_to_regex(tracking)
 
     matching_refs = [ref for ref in real_refs if matching_regex.match(ref)]
@@ -194,23 +194,30 @@ def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
         dest.reset_index()
 
 
-def git_describe(repo, revision):
+def git_describe(repo, revision, remote_refs):
     """
     Returns the equivalent of `git describe --tags --abbrev=40`
     """
-    # Get a list of all tags
-    tags = repo.refs.as_dict(b"refs/tags")
-
-    if not tags:
-        return revision
 
     commit_tags = {}
-    for tag_name, tag_sha in list(tags.items()):
-        commit = repo.get_object(tag_sha)
+
+    for ref, sha in remote_refs.items():
+        if not ref.startswith(b"refs/tags/"):
+            continue
+
+        if sha not in repo:
+            continue
+        commit = repo.get_object(sha)
+
+        tag = ref[len(b"refs/tags/") :]
+
+        if tag.endswith(ANNOTATED_TAG_SUFFIX):
+            tag = tag[: -len(ANNOTATED_TAG_SUFFIX)]
+
         while isinstance(commit, Tag):
             commit = repo.get_object(commit.object[1])
 
-        commit_tags[commit.id] = tag_name.decode()
+        commit_tags[commit.id] = tag.decode()
 
     count = 0
 
@@ -337,47 +344,6 @@ class GitMirror(SourceFetcher):
 
             if self.tagref:
                 repo.refs.add_if_new(self.tagref, remote_refs[self.tagref])
-                return
-
-            local_refs = repo.get_refs()
-
-            extra_wants = []
-            extra_haves = []
-            for ref in remote_refs:
-                if not ref.startswith(b"refs/tags"):
-                    continue
-                if ref.endswith(ANNOTATED_TAG_SUFFIX):
-                    continue
-                if ref in local_refs:
-                    continue
-                if remote_refs[ref] in repo:
-                    repo.refs.add_if_new(ref, remote_refs[ref])
-                else:
-                    peeled_ref = ref + ANNOTATED_TAG_SUFFIX
-                    if (
-                        peeled_ref in remote_refs
-                        and remote_refs[peeled_ref] in repo
-                    ):
-                        extra_haves.append(remote_refs[peeled_ref])
-                        extra_wants.append(remote_refs[ref])
-
-            if extra_wants:
-                self.source.status(f"Fetching {len(extra_wants)} extra tags")
-                f, commit, abort = repo.object_store.add_pack()
-                try:
-                    walker = repo.get_graph_walker(extra_haves)
-                    remote_refs = client.fetch_pack(
-                        path, lambda _: extra_wants, walker, f.write
-                    )
-                except Exception as e:
-                    # should be more specific
-                    abort()
-                    raise SourceError(f"failed to fetch: {e}") from e
-
-                commit()
-                for ref, value in remote_refs.items():
-                    if value in extra_wants:
-                        repo.refs.add_if_new(ref, value)
 
 
 class RefFormat(Enum):
@@ -486,7 +452,7 @@ class GitSource(Source):
         ref = max(matching_refs, key=version_sort_key)
 
         # peel the ref if possible
-        peeled_ref = ref + b"^{}"
+        peeled_ref = ref + ANNOTATED_TAG_SUFFIX
         if peeled_ref in refs:
             resolved = refs[peeled_ref]
         else:
@@ -510,7 +476,7 @@ class GitSource(Source):
         fetcher.fetch()
 
         with Repo(self.mirror_dir) as repo:
-            return git_describe(repo, resolved)
+            return git_describe(repo, resolved, refs)
 
     def get_source_fetchers(self):
         yield GitMirror(self, self.url, self.ref)
