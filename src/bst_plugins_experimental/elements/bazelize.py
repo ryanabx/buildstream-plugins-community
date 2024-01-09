@@ -129,9 +129,13 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
 
         bazelize_data = element.get_public_data("bazelize-data")
         if bazelize_data is not None:
-            self.bazel_rule = bazelize_data.get_str("bazel-rule")
-            self._copts = bazelize_data.get_str_list("copts")
-            self._linkopts = bazelize_data.get_str_list("linkopts")
+            self.bazel_rule = bazelize_data.get_str(
+                "bazel-rule", self.bazel_rule
+            )
+            self._copts = bazelize_data.get_str_list("copts", self._copts)
+            self._linkopts = bazelize_data.get_str_list(
+                "linkopts", self._linkopts
+            )
 
         # empty rules have no semantic meaning for the BUILD
         if self.bazel_rule == BazelRuleEntry.NONE_RULE:
