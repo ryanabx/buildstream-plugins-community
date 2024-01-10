@@ -91,8 +91,9 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
     STATIC_RE = BAZELIZE_STATIC_RE
     # the empty metarule
     NONE_RULE = "BST.BAZEL_NONE_RULE"
-    # default rule
-    DEFAULT_RULE = "cc_library"
+    # the default metarule
+    DEFAULT_RULE = "BST.BAZEL_AUTO_RULE"
+    LIBRARY_RULE = "cc_library"
     IMPORT_RULE = "cc_import"
 
     @staticmethod
@@ -129,9 +130,13 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
 
         bazelize_data = element.get_public_data("bazelize-data")
         if bazelize_data is not None:
-            self.bazel_rule = bazelize_data.get_str("bazel-rule")
-            self._copts = bazelize_data.get_str_list("copts")
-            self._linkopts = bazelize_data.get_str_list("linkopts")
+            self.bazel_rule = bazelize_data.get_str(
+                "bazel-rule", self.bazel_rule
+            )
+            self._copts = bazelize_data.get_str_list("copts", self._copts)
+            self._linkopts = bazelize_data.get_str_list(
+                "linkopts", self._linkopts
+            )
 
         # empty rules have no semantic meaning for the BUILD
         if self.bazel_rule == BazelRuleEntry.NONE_RULE:
@@ -156,10 +161,10 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
         return
 
     def make_cc_import(self) -> None:
-        """Modifies the bazel rule to be a cc_import from cc_library if matching
-        the criteria."""
-        # don't modify rules that are not cc_library
-        if self.bazel_rule != "cc_library":
+        """Chooses whether to use cc_import or cc_library when not specifying a rule explicitly.
+        It will try to use cc_import if possible."""
+        # Only act on entries that don't specify a rule
+        if self.bazel_rule != BazelRuleEntry.DEFAULT_RULE:
             return
 
         # to be a valid cc_import:
@@ -183,6 +188,8 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
 
         if all(critical_lengths):
             self.bazel_rule = BazelRuleEntry.IMPORT_RULE
+        else:
+            self.bazel_rule = BazelRuleEntry.LIBRARY_RULE
 
         return
 
