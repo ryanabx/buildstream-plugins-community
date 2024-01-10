@@ -125,6 +125,7 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
         self._static_lib: List[str] = []
         self._hdrs: List[str] = []
         self.deps: List[str] = []
+        self._includes: List[str] = []
         self._copts: List[str] = []
         self._linkopts: List[str] = []
 
@@ -132,6 +133,9 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
         if bazelize_data is not None:
             self.bazel_rule = bazelize_data.get_str(
                 "bazel-rule", self.bazel_rule
+            )
+            self._includes = bazelize_data.get_str_list(
+                "includes", self._includes
             )
             self._copts = bazelize_data.get_str_list("copts", self._copts)
             self._linkopts = bazelize_data.get_str_list(
@@ -181,9 +185,17 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
             )
             == 0
         )
-        # 3. there must not be any copts,linkopts, or deps
+        # 3. there must not be any copts, linkopts, includes or deps
         critical_lengths.extend(
-            [(len(ls) == 0) for ls in [self._copts, self._linkopts, self.deps]]
+            [
+                (len(ls) == 0)
+                for ls in [
+                    self._copts,
+                    self._linkopts,
+                    self._includes,
+                    self.deps,
+                ]
+            ]
         )
 
         if all(critical_lengths):
@@ -263,6 +275,8 @@ class BazelRuleEntry:  # pylint: disable=too-few-public-methods
             msg += "    srcs = {},".format(self._srcs) + os.linesep
         if self._hdrs:
             msg += "    hdrs = {},".format(self._hdrs) + os.linesep
+        if self._includes:
+            msg += "    includes = {},".format(self._includes) + os.linesep
         if self._interface_lib:
             msg += (
                 '    interface_library = "{}",'.format(self._interface_lib[0])
