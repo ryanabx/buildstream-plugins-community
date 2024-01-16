@@ -1,6 +1,6 @@
 config:
   # output directory for the buildfile
-  buildfile-dir: "%{prefix}"
+  buildfile-dir: ""
   # list of options to add to the C++ compilation command
   copts: []
   # list of defines to add to the compile line
