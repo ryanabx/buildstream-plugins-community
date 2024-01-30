@@ -1,0 +1,94 @@
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "bazelize-ccimp_multi",
+    srcs = [
+        "usr/testincs/ccimp_multi/ccimp_multi.H",
+        "usr/testincs/ccimp_multi/ccimp_multi.h",
+        "usr/testincs/ccimp_multi/ccimp_multi.hh",
+        "usr/testincs/ccimp_multi/ccimp_multi.hpp",
+        "usr/testincs/ccimp_multi/ccimp_multi.hxx",
+        "usr/testincs/ccimp_multi/ccimp_multi.inc",
+        "usr/testincs/ccimp_multi/ccimp_multi.inl",
+        "usr/testincs/ccimp_multi/ccimp_multi.nonesuch",
+        "usr/testlibs/ccimp_multi/ccimp_multi.ifso",
+        "usr/testlibs/ccimp_multi/ccimp_multi.so",
+    ],
+)
+
+cc_library(
+    name = "bazelize-ccimp_multi_cc",
+    srcs = ["usr/testlibs/ccimp_multi/ccimp_multi.so"],
+    hdrs = [
+        "usr/testincs/ccimp_multi/ccimp_multi.H",
+        "usr/testincs/ccimp_multi/ccimp_multi.h",
+        "usr/testincs/ccimp_multi/ccimp_multi.hh",
+        "usr/testincs/ccimp_multi/ccimp_multi.hpp",
+        "usr/testincs/ccimp_multi/ccimp_multi.hxx",
+        "usr/testincs/ccimp_multi/ccimp_multi.inc",
+        "usr/testincs/ccimp_multi/ccimp_multi.inl",
+    ],
+    data = ["bazelize-ccimp_multi"],
+)
+
+filegroup(
+    name = "bazelize-ccimp_shared",
+    srcs = [
+        "usr/testincs/ccimp_shared/ccimp_shared.H",
+        "usr/testincs/ccimp_shared/ccimp_shared.h",
+        "usr/testincs/ccimp_shared/ccimp_shared.hh",
+        "usr/testincs/ccimp_shared/ccimp_shared.hpp",
+        "usr/testincs/ccimp_shared/ccimp_shared.hxx",
+        "usr/testincs/ccimp_shared/ccimp_shared.inc",
+        "usr/testincs/ccimp_shared/ccimp_shared.inl",
+        "usr/testincs/ccimp_shared/ccimp_shared.nonesuch",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so",
+    ],
+)
+
+cc_library(
+    name = "bazelize-ccimp_shared_cc",
+    srcs = ["usr/testlibs/ccimp_shared/ccimp_shared.so"],
+    hdrs = [
+        "usr/testincs/ccimp_shared/ccimp_shared.H",
+        "usr/testincs/ccimp_shared/ccimp_shared.h",
+        "usr/testincs/ccimp_shared/ccimp_shared.hh",
+        "usr/testincs/ccimp_shared/ccimp_shared.hpp",
+        "usr/testincs/ccimp_shared/ccimp_shared.hxx",
+        "usr/testincs/ccimp_shared/ccimp_shared.inc",
+        "usr/testincs/ccimp_shared/ccimp_shared.inl",
+    ],
+    data = ["bazelize-ccimp_shared"],
+)
+
+filegroup(
+    name = "bazelize-ccimp_static",
+    srcs = [
+        "usr/testincs/ccimp_static/ccimp_static.H",
+        "usr/testincs/ccimp_static/ccimp_static.h",
+        "usr/testincs/ccimp_static/ccimp_static.hh",
+        "usr/testincs/ccimp_static/ccimp_static.hpp",
+        "usr/testincs/ccimp_static/ccimp_static.hxx",
+        "usr/testincs/ccimp_static/ccimp_static.inc",
+        "usr/testincs/ccimp_static/ccimp_static.inl",
+        "usr/testincs/ccimp_static/ccimp_static.nonesuch",
+        "usr/testlibs/ccimp_static/ccimp_static.a",
+    ],
+)
+
+cc_library(
+    name = "bazelize-ccimp_static_cc",
+    srcs = ["usr/testlibs/ccimp_static/ccimp_static.a"],
+    hdrs = [
+        "usr/testincs/ccimp_static/ccimp_static.H",
+        "usr/testincs/ccimp_static/ccimp_static.h",
+        "usr/testincs/ccimp_static/ccimp_static.hh",
+        "usr/testincs/ccimp_static/ccimp_static.hpp",
+        "usr/testincs/ccimp_static/ccimp_static.hxx",
+        "usr/testincs/ccimp_static/ccimp_static.inc",
+        "usr/testincs/ccimp_static/ccimp_static.inl",
+    ],
+    data = ["bazelize-ccimp_static"],
+)
