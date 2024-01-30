@@ -1,4 +1,13 @@
 ===============================
+bst-plugins-experimental 1.98.0
+===============================
+o Improve documentation for git_repo
+o More robust generation of git-describe format refs for git_repo
+o Support git_repo sources in collect_manifest
+o BREAKING CHANGE: Rewrite the bazelize plugin. See the documentation for
+  features of the new version.
+
+===============================
 bst-plugins-experimental 1.97.1
 ===============================
 o Bug fixes to release tooling
