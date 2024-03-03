@@ -19,7 +19,7 @@
 
 
 import os
-from ruamel import yaml
+from ruamel.yaml import YAML
 from buildstream import Element
 
 
@@ -76,6 +76,7 @@ class SnapImageElement(Element):
                 metadir_path.lstrip(os.path.sep), create=True
             )
 
+            yaml = YAML(typ="unsafe", pure=True)
             with metadir.open_file(metadata_filename, mode="w") as file:
                 yaml.dump(self.metadata, file)
 
