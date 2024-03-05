@@ -11,14 +11,15 @@ from buildstream import SourceFetcher, SourceError
 
 class HTTPFetcher(SourceFetcher):
     def __init__(
-        self, source, mirror_directory, url, suffix=None, sha256sum=None
+        self, source, mirror_directory, url, sha256sum=None
     ):
         super().__init__()
         self.source = source
         self.mirror_directory = mirror_directory
         self.url = url
-        self.suffix = suffix
         self.sha256sum = sha256sum
+
+        self.source.mark_download_url(url)
         self.mark_download_url(url)
 
     @property
@@ -33,11 +34,9 @@ class HTTPFetcher(SourceFetcher):
         return self.sha256sum is not None
 
     def fetch(self, alias_override=None):
-        base_url = self.source.translate_url(
+        url = self.source.translate_url(
             self.url, alias_override=alias_override
         )
-
-        url = base_url + self.suffix
 
         with contextlib.ExitStack() as stack:
             stack.enter_context(

@@ -115,8 +115,6 @@ class PyPISource(Source):
         )
 
         self.base_url = node.get_str("url", self.STORAGE_ROOT)
-        self.mark_download_url(self.base_url)
-
         self.load_ref(node)
 
     def preflight(self):
@@ -133,8 +131,7 @@ class PyPISource(Source):
             self.fetcher = HTTPFetcher(
                 self,
                 self.mirror_directory,
-                self.base_url,
-                self.suffix,
+                self.base_url + self.suffix,
                 self.sha256sum,
             )
 

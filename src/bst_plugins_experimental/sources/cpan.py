@@ -64,8 +64,7 @@ class CpanSource(Source):
         self.fetcher = HTTPFetcher(
             self,
             self.mirror_directory,
-            self.orig_index,
-            self.suffix,
+            self.orig_index + self.suffix,
             self.sha256sum,
         )
 
@@ -108,7 +107,7 @@ class CpanSource(Source):
 
         self.suffix = BY_AUTHOR + found
         self.fetcher = HTTPFetcher(
-            self, self.mirror_directory, self.orig_index, self.suffix
+            self, self.mirror_directory, self.orig_index + self.suffix
         )
         self.sha256sum = self.fetcher.fetch()
 
