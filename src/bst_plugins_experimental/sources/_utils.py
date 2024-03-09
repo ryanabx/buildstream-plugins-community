@@ -4,10 +4,32 @@ import contextlib
 import stat
 import tarfile
 import zipfile
+import netrc
+import urllib
 
 import requests
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import get_bst_version
+
+
+class CustomAuth(requests.auth.AuthBase):
+    def __init__(self, auth_header_format):
+        self.auth_header_format = auth_header_format
+        try:
+            self.netrc_config = netrc.netrc()
+        except (OSError, netrc.NetrcParseError):
+            self.netrc_config = None
+
+    def __call__(self, r):
+        if self.auth_header_format and self.netrc_config:
+            parts = urllib.parse.urlsplit(r.url)
+            entry = self.netrc_config.authenticators(parts.hostname)
+            if entry:
+                _, _, password = entry
+                r.headers["Authorization"] = self.auth_header_format.format(
+                    password=password
+                )
+        return r
 
 
 class HTTPFetcher(SourceFetcher):
@@ -20,6 +42,8 @@ class HTTPFetcher(SourceFetcher):
         self.url = url
         self.suffix = suffix
         self.sha256sum = sha256sum
+        self.auth_header_format = None
+
         self.mark_download_url(url)
 
     @property
@@ -34,11 +58,13 @@ class HTTPFetcher(SourceFetcher):
         return self.sha256sum is not None
 
     def fetch(self, alias_override=None):
+        extra_data = {}
         if get_bst_version() >= (2, 2):
             url = self.source.translate_url(
                 self.url,
                 suffix=self.suffix,
                 alias_override=alias_override,
+                extra_data=extra_data,
             )
         else:
             base_url = self.source.translate_url(
@@ -46,6 +72,12 @@ class HTTPFetcher(SourceFetcher):
             )
 
             url = base_url + self.suffix
+
+        auth_header_format = extra_data.get("auth-header-format")
+        if auth_header_format:
+            auth = CustomAuth(auth_header_format)
+        else:
+            auth = None
 
         with contextlib.ExitStack() as stack:
             stack.enter_context(
@@ -56,7 +88,11 @@ class HTTPFetcher(SourceFetcher):
 
                 headers = {"Accept": "*/*", "User-Agent": "BuildStream/2"}
                 resp = requests.get(
-                    url, headers=headers, stream=True, timeout=60
+                    url,
+                    headers=headers,
+                    stream=True,
+                    timeout=60,
+                    auth=auth,
                 )
 
                 if not resp.ok:
