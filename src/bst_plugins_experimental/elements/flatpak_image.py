@@ -34,7 +34,7 @@ provided by the 'metadata' field in a format useful to generate flatpaks.
 import configparser
 import os
 
-from buildstream import Element
+from buildstream import Element, ElementError
 
 
 class FlatpakImageElement(Element):
@@ -44,11 +44,25 @@ class FlatpakImageElement(Element):
     BST_FORBID_RDEPENDS = True
     BST_FORBID_SOURCES = True
 
+    __layout = {}
+
+    __input = "/buildstream/allfiles"
+    __install_root = "/buildstream/install"
+
     def configure(self, node):
-        node.validate_keys(["directory", "include", "exclude", "metadata"])
+        node.validate_keys(
+            [
+                "directory",
+                "include",
+                "exclude",
+                "metadata",
+                "appstream-origin",
+            ]
+        )
         self.directory = self.node_subst_vars(node.get_scalar("directory"))
         self.include = node.get_str_list("include")
         self.exclude = node.get_str_list("exclude")
+        self.appstream_origin = node.get_str("appstream-origin", None)
         self.metadata = configparser.ConfigParser()
         self.metadata.optionxform = str
         self.metadata_dict = {}
@@ -60,9 +74,31 @@ class FlatpakImageElement(Element):
             self.metadata_dict[section] = section_dict
 
         self.metadata.read_dict(self.metadata_dict)
+        if not self.__layout:
+            self.__layout = {}
+
+        if self.metadata.has_section("Application"):
+            self.component_id = self.metadata["Application"]["name"]
+            self.component_type = "application"
+        elif self.metadata.has_section("Runtime"):
+            self.component_id = self.metadata["Runtime"]["name"]
+            self.component_type = "runtime"
+        else:
+            raise ElementError(
+                "Either Application or Runtime section must be present in metadata"
+            )
 
     def preflight(self):
         pass
+
+    def configure_dependencies(self, dependencies):
+        for dependency in dependencies:
+            if dependency.config:
+                dependency.config.validate_keys(["location"])
+                location = dependency.config.get_str("location")
+            else:
+                location = self.__input
+            self.__layout.setdefault(location, []).append(dependency.element)
 
     def get_unique_key(self):
         key = {}
@@ -70,32 +106,55 @@ class FlatpakImageElement(Element):
         key["include"] = sorted(self.include)
         key["exclude"] = sorted(self.exclude)
         key["metadata"] = self.metadata_dict
-        key["version"] = 2  # Used to force rebuilds after editing the plugin
+        if self.appstream_origin is not None:
+            key["appstream-origin"] = self.appstream_origin
+        key["version"] = 3  # Used to force rebuilds after editing the plugin
         return key
 
     def configure_sandbox(self, sandbox):
-        pass
+        # Setup the environment and work directory
+        sandbox.set_work_directory("/")
+
+        # Setup environment
+        sandbox.set_environment(self.get_environment())
+
+        # Mark writable directories
+        sandbox.mark_directory(self.__input)
+        sandbox.mark_directory(self.__install_root)
 
     def stage(self, sandbox):
-        stagedir = os.path.join(os.sep, "buildstream", "allfiles")
-        with self.timed_activity("Staging dependencies", silent_nested=True):
-            self.stage_dependency_artifacts(
-                sandbox,
-                path=stagedir,
-                include=self.include,
-                exclude=self.exclude,
-            )
+        for location in sorted(self.__layout):
+            with self.timed_activity(
+                "Staging dependencies at: {}".format(location),
+                silent_nested=True,
+            ):
+                if location == self.__input:
+                    include = self.include
+                    exclude = self.exclude
+                else:
+                    include = None
+                    exclude = None
+                self.stage_dependency_artifacts(
+                    sandbox,
+                    self.__layout[location],
+                    path=location,
+                    include=include,
+                    exclude=exclude,
+                )
 
     def assemble(self, sandbox):
-        self.stage_sources(sandbox, "input")
+        self._appstream_compose(sandbox)
 
         basedir = sandbox.get_virtual_directory()
-        allfiles = basedir.open_directory("buildstream/allfiles", create=True)
+        allfiles = basedir.open_directory(
+            self.__input.lstrip("/"), create=True
+        )
         reldirectory = os.path.relpath(self.directory, "/")
-        installdir = basedir.open_directory("buildstream/install", create=True)
+        installdir = basedir.open_directory(
+            self.__install_root.lstrip("/"), create=True
+        )
         filesdir = installdir.open_directory("files", create=True)
-
-        if self.metadata.has_section("Application"):
+        if self.component_type == "application":
             installdir.open_directory("export", create=True)
 
         for section in self.metadata.sections():
@@ -116,7 +175,38 @@ class FlatpakImageElement(Element):
 
         with installdir.open_file("metadata", mode="w") as m:
             self.metadata.write(m)
-        return os.path.join(os.sep, "buildstream", "install")
+
+        return self.__install_root
+
+    def _appstream_compose(self, sandbox):
+        if not self.appstream_origin:
+            return
+        with sandbox.batch(root_read_only=True, collect=self.__install_root):
+            cmd = " ".join(
+                [
+                    "appstreamcli",
+                    "compose",
+                    "--components",
+                    self.component_id,
+                    "--result-root",
+                    self.__install_root,
+                    "--prefix",
+                    self.directory,
+                    "--data-dir",
+                    os.path.join(
+                        self.__input, self.directory.lstrip("/"), "share"
+                    ),
+                    "--origin",
+                    self.appstream_origin,
+                    self.__input,
+                ]
+            )
+            if self.appstream_origin:
+                sandbox.run(
+                    ["sh", "-c", "-e", cmd + "\n"],
+                    root_read_only=True,
+                    label=cmd,
+                )
 
 
 def setup():
