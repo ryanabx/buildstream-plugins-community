@@ -316,17 +316,12 @@ class GitMirror(SourceFetcher):
                         raise
 
                     remote_refs = client.fetch(
-                        path,
-                        repo,
-                        determine_wants=track_want,
-                        depth=self.depth,
+                        path, repo, determine_wants=track_want
                     )
 
                     # Fall back to downloading everything
                     if self.sha.encode() not in repo:
-                        remote_refs = client.fetch(
-                            path, repo, depth=self.depth
-                        )
+                        remote_refs = client.fetch(path, repo)
             except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as e:
                 raise SourceError(f"failed to fetch: {e}") from e
             except NotImplementedError as e:
