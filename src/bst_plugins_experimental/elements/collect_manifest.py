@@ -25,8 +25,6 @@
 import os
 import re
 import json
-from collections import OrderedDict
-from collections.abc import Mapping
 from buildstream import Element, Node, ElementError
 
 
@@ -173,11 +171,13 @@ class CollectManifestElement(Element):
         yield dep
 
     def assemble(self, sandbox):
-        manifest = OrderedDict()
-        manifest[
-            "//NOTE"
-        ] = "This is a generated manifest from buildstream files and not usable by flatpak-builder"
-        manifest["modules"] = []
+        manifest = {
+            "//NOTE": (
+                "This is a generated manifest from buildstream files "
+                "and not usable by flatpak-builder"
+            ),
+            "modules": [],
+        }
 
         visited = set()
         for top_dep in self.dependencies(recurse=False):
@@ -217,40 +217,11 @@ class CollectManifestElement(Element):
                     filename = filename + "-1"
 
             with vdir.open_file(filename, mode="w") as o:
-                json.dump(cleanup_provenance(manifest), o, indent=2)
+                json.dump(manifest, o, indent=2)
 
         manifest_node = Node.from_dict(dict(manifest))
         self.set_public_data("cpe-manifest", manifest_node)
         return os.path.sep
-
-    def nodes_from_list(self, list_value):
-        ret_list = []
-
-        for item in list_value:
-            if isinstance(item, Mapping):
-                sub_node = Node.from_dict(item)
-                ret_list.append(sub_node)
-            elif isinstance(item, list):
-                sub_list = self.nodes_from_list(item)
-                ret_list.append(sub_list)
-            else:
-                ret_list.append(item)
-
-        return ret_list
-
-    def dicts_from_list(self, list_value):
-        ret_list = []
-
-        for item in list_value:
-            if isinstance(item, Mapping):
-                ret_list.append(item.strip_node_info())
-            elif isinstance(item, list):
-                sub_list = self.dicts_from_list(item)
-                ret_list.append(sub_list)
-            else:
-                ret_list.append(item)
-
-        return ret_list
 
 
 class VersionMatcher:
@@ -340,22 +311,6 @@ def get_source_locations(sources):
             )
 
     return source_locations
-
-
-def cleanup_provenance(data):
-    """
-    Remove buildstream provenance data from the output data
-    """
-    if isinstance(data, dict):
-        ret = OrderedDict()
-        for k, v in data.items():
-            if k != "__bst_provenance_info":
-                ret[k] = cleanup_provenance(v)
-        return ret
-    elif isinstance(data, list):
-        return [cleanup_provenance(v) for v in data]
-    else:
-        return data
 
 
 def setup():
