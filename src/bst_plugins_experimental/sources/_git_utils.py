@@ -171,6 +171,7 @@ class GitMirror(SourceFetcher):
 
         self.source = source
         self.url = url
+        self.ref = ref
 
         match = REF_REGEX.match(ref)
         assert match is not None
@@ -312,7 +313,7 @@ class GitMirror(SourceFetcher):
 
         with Repo(self.mirror_dir, bare=True) as mirror:
             refs = {b"HEAD": sha.encode()}
-            remotes = {"origin": self.source.translate_url(url)}
+            remotes = {"origin": self.source.translate_url(self.url)}
 
             commit = mirror[sha.encode()]
             objects = collect_objects(mirror, commit, None, False)
@@ -353,7 +354,6 @@ class GitMirror(SourceFetcher):
                 remotes,
                 pack=True,
             )
-
 
     def has_ref(self):
         tag, _, sha = REF_REGEX.match(self.ref).groups()
@@ -456,7 +456,7 @@ def resolve_ref(source, url, tracking, ref_format, exclude):
         return f"{tag}-0-g{resolved}"
 
     # Need to fetch to generate the ref in git-describe format
-    fetcher = GitMirror(source, url, resolved, mirror_dir)
+    fetcher = GitMirror(source, url, resolved)
     fetcher.fetch()
 
     with Repo(mirror_dir) as repo:
@@ -466,3 +466,23 @@ def resolve_ref(source, url, tracking, ref_format, exclude):
 def get_authenticated_transport_and_path(url):
     credentials = get_netrc_credentials(url)
     return get_transport_and_path(url, **credentials)
+
+
+def get_full_sha(source, url, short_sha):
+    mirror_dir = resolve_mirror_dir(source, url)
+    url = source.translate_url(url)
+    source.status(f"Tracking {short_sha} from {url}")
+
+    lock = make_lock(mirror_dir)
+
+    with lock, init_repo(mirror_dir) as repo:
+        client, path = get_authenticated_transport_and_path(url)
+        client.fetch(path, repo)
+
+        for candidate in repo.object_store:
+            candidate = candidate.decode()
+            if candidate.startswith(short_sha):
+                source.status(f"Tracked {short_sha}: {candidate}")
+                return candidate
+
+    raise SourceError(f"Failed to find {short_sha} from {url}")
