@@ -1,13 +1,32 @@
-import hashlib
-import os
 import contextlib
+import hashlib
+import netrc
+import os
 import stat
 import tarfile
 import zipfile
+from urllib.parse import urlparse
 
 import requests
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import get_bst_version
+
+
+def get_netrc_credentials(url):
+    p = urlparse(url)
+    if p.scheme != "https":
+        return {}
+    try:
+        n = netrc.netrc()
+        creds = n.authenticators(p.hostname)
+
+        if creds is not None:
+            # creds is a tuple (username, account, password)
+            return {"username": creds[0], "password": creds[2]}
+    except FileNotFoundError:
+        pass
+
+    return {}
 
 
 class HTTPFetcher(SourceFetcher):
