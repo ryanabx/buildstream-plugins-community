@@ -28,6 +28,11 @@ import json
 from buildstream import Element, Node, ElementError
 
 
+def get_git_mirror(source):
+    # Just pick the first source fetcher
+    return next(source.get_source_fetchers())
+
+
 class CollectManifestElement(Element):
     """
     Collect Manifest Element
@@ -259,7 +264,7 @@ class VersionMatcher:
                 if version is not None:
                     return version
             elif source.get_kind().startswith("git"):
-                ref = source.mirror.ref
+                ref = get_git_mirror(source).ref
                 version = self._parse_version(ref)
                 if version is not None:
                     return version
@@ -277,29 +282,29 @@ def get_source_locations(sources):
     for source in sources:
         if source.get_kind() in ["git"]:
             url = source.translate_url(
-                source.mirror.url,
+                get_git_mirror(source).url,
                 alias_override=None,
-                primary=source.mirror.primary,
+                primary=False,
             )
             source_locations.append(
                 {
                     "type": source.get_kind(),
                     "url": url,
-                    "commit": source.mirror.ref,
+                    "commit": get_git_mirror(source).ref,
                 }
             )
         if source.get_kind() in ["git_repo", "git_tag"]:
             url = source.translate_url(
-                source.mirror.url,
+                get_git_mirror(source).url,
                 alias_override=None,
-                primary=source.mirror.primary,
+                primary=False,
             )
             source_locations.append(
                 {
                     "type": "git",
                     "x-bst-kind": source.get_kind(),
                     "url": url,
-                    "commit": source.mirror.ref,
+                    "commit": get_git_mirror(source).ref,
                 }
             )
         if source.get_kind() in ["patch"]:
