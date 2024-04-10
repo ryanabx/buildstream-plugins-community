@@ -36,6 +36,7 @@ class GoModuleSource(Source):
 
     BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
     BST_REQUIRES_PREVIOUS_SOURCES_STAGE = True
+    BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
         CONFIG_KEYS = ["ref", "url", "module"]
@@ -157,6 +158,18 @@ class GoModuleSource(Source):
             else:
                 print(f"# {self.module}", file=file)
             print(self.module, file=file)
+
+    def export_manifest(self):
+        url = self.translate_url(
+            self.url,
+            alias_override=None,
+            primary=False,
+        )
+        return {
+            "type": "git",
+            "url": url,
+            "commit": self.ref["git-ref"],
+        }
 
 
 def setup():

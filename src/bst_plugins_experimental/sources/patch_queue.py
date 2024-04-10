@@ -24,6 +24,7 @@ from buildstream import Source, utils
 class PatchQueueSource(Source):
     BST_MIN_VERSION = "2.0"
     BST_REQUIRES_PREVIOUS_SOURCES_STAGE = True
+    BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
         node.validate_keys(Source.COMMON_CONFIG_KEYS + ["path", "strip"])
@@ -77,6 +78,12 @@ class PatchQueueSource(Source):
                     ],
                     fail="Failed to apply patches from {}".format(self.path),
                 )
+
+    def extract_manifest(self):
+        return {
+            "type": "patch",
+            "path": self.path,
+        }
 
 
 def setup():

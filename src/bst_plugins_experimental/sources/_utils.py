@@ -29,6 +29,19 @@ def get_netrc_credentials(url):
     return {}
 
 
+def translate_url(source, url, suffix, alias_override=None, primary=True):
+    if get_bst_version() >= (2, 2):
+        url = source.translate_url(
+            url, suffix=suffix, alias_override=alias_override, primary=primary
+        )
+    else:
+        base_url = source.translate_url(
+            url, alias_override=alias_override, primary=primary
+        )
+        url = base_url + suffix
+    return url
+
+
 class HTTPFetcher(SourceFetcher):
     def __init__(
         self, source, mirror_directory, url, suffix=None, sha256sum=None
@@ -53,18 +66,7 @@ class HTTPFetcher(SourceFetcher):
         return self.sha256sum is not None
 
     def fetch(self, alias_override=None):
-        if get_bst_version() >= (2, 2):
-            url = self.source.translate_url(
-                self.url,
-                suffix=self.suffix,
-                alias_override=alias_override,
-            )
-        else:
-            base_url = self.source.translate_url(
-                self.url, alias_override=alias_override
-            )
-
-            url = base_url + self.suffix
+        url = translate_url(self, self.url, self.suffix, alias_override)
 
         with contextlib.ExitStack() as stack:
             stack.enter_context(

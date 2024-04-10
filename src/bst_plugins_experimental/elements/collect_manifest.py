@@ -21,77 +21,103 @@
 # Authors:
 #        Valentin David <valentin.david@gmail.com>
 #        Adam Jones <adam.jones@codethink.co.uk>
+"""
+Collect Manifest Element
+
+A buildstream plugin used to produce a manifest file
+containing a list of elements for a given dependency.
+
+The manifest contains useful information such as:
+    - CPE data, such as CVE patches
+    - Package name
+    - Version
+    - Sources
+    - Source locations
+    - SHAs
+    - Patch files
+
+The manifest file is exported as a json file to the path provided
+under the "path" variable defined in the .bst file.
+
+Dependency elements can manually declare CPE data in their public
+section. For example:
+
+.. code:: yaml
+
+   public:
+     cpe:
+       product: gnutls
+       vendor: gnu
+       version: '1.0'
+
+This data will be set in the ``x-cpe`` field of the entry.
+
+If not present, ``product`` will be automatically be inferred from the
+name of the element.
+
+For version resolution source plugin must opt-in to export_manifest protocol
+by setting BST_EXPORT_MANIFEST and implementing export_manifest method.
+
+Currently allowed outputs are:
+
+.. code-block:: JSON
+
+    {
+       "type": "git",
+       "url": "https://foo.bar/repo.git",
+       "commit": "hash/git-describe"
+    }
+
+.. code-block:: JSON
+
+    {
+       "type": "archive",
+       "url": "https://path/to/package.tgz",
+       "sha256": "checksum"
+    }
+
+.. code-block:: JSON
+
+    {
+       "type": "patch",
+       "path": "path/to/patches"
+    }
+
+Version will be calculated from commit for git and from basename of URL for
+archive.
+
+The default version regular expression is ``\\d+\\.\\d+(?:\\.\\d+)?`` (2 or 3
+numerical components separated by dots). It is possible to
+change the version regular expression with field ``version-match``.
+
+The version regular exression must follow Python regular expression
+syntax.  A version regular expression with no group will match exactly
+the version. A version regular expression with groups will match
+components of the version with each groups. The components will then
+be concatenated using ``.`` (dot) as a separator.
+
+``version-match`` in the ``cpe`` public data will never be exported in
+the ``x-cpe`` field of the manifest.
+
+Here is an example of ``version-match`` where the filename is
+``openssl1_1_1d.tar.gz``, the result version will be ``1.1.1d``.
+
+.. code:: yaml
+
+   public:
+     cpe:
+       version-match: '(\\d+)_(\\d+)_(\\d+[a-z]?)'
+"""
 
 import os
 import re
 import json
+import posixpath
+
 from buildstream import Element, Node, ElementError
 
 
 class CollectManifestElement(Element):
-    """
-    Collect Manifest Element
-
-    A buildstream plugin used to produce a manifest file
-    containing a list of elements for a given dependency.
-
-    The manifest contains useful information such as:
-        - CPE data, such as CVE patches
-        - Package name
-        - Version
-        - Sources
-        - Source locations
-        - SHAs
-        - Patch files
-
-    The manifest file is exported as a json file to the path provided
-    under the "path" variable defined in the .bst file.
-
-    Dependency elements can manually declare CPE data in their public
-    section. For example:
-
-    .. code:: yaml
-
-       public:
-         cpe:
-           product: gnutls
-           vendor: gnu
-           version: '1.0'
-
-    This data will be set in the ``x-cpe`` field of the entry.
-
-    If not present, ``product`` will be automatically be inferred from the
-    name of the element.
-
-    If not present, ``version`` will be taken from first ``git``,
-    ``git_tag``, ``tar`` or ``zip`` source which filename (for ``tar`` and
-    ``zip``) or reference (for ``git`` and ``git_tag``) contains a
-    substring matching a version regular expression. That matched
-    substring will be the ``version``.
-
-    The default version regular expression is ``\\d+\\.\\d+(?:\\.\\d+)?`` (2 or 3
-    numerical components separated by dots). It is possible to
-    change the version regular expression with field ``version-match``.
-
-    The version regular exression must follow Python regular expression
-    syntax.  A version regular expression with no group will match exactly
-    the version. A version regular expression with groups will match
-    components of the version with each groups. The components will then
-    be concatenated using ``.`` (dot) as a separator.
-
-    ``version-match`` in the ``cpe`` public data will never be exported in
-    the ``x-cpe`` field of the manifest.
-
-    Here is an example of ``version-match`` where the filename is
-    ``openssl1_1_1d.tar.gz``, the result version will be ``1.1.1d``.
-
-    .. code:: yaml
-
-       public:
-         cpe:
-           version-match: '(\\d+)_(\\d+)_(\\d+[a-z]?)'
-    """
-
     BST_MIN_VERSION = "2.0"
     BST_ARTIFACT_VERSION = 1
 
@@ -252,6 +278,19 @@ class VersionMatcher:
         :sources A list of BuildStream Sources
         """
         for source in sources:
+            export_manifest = getattr(source, "BST_EXPORT_MANIFEST", False)
+            if export_manifest:
+                manifest = source.export_manifest()
+                version = None
+                if manifest["type"] == "git":
+                    version = self._parse_version(manifest["commit"])
+                elif manifest["type"] == "archive":
+                    version = self._parse_version(
+                        posixpath.basename(manifest["url"])
+                    )
+                if version is None:
+                    continue
+                return version
             if source.get_kind() in ["tar", "zip"]:
                 url = source.url
                 filename = url.rpartition("/")[2]
@@ -275,6 +314,11 @@ def get_source_locations(sources):
     """
     source_locations = []
     for source in sources:
+        export_manifest = getattr(source, "BST_EXPORT_MANIFEST", False)
+        if export_manifest:
+            manifest = source.export_manifest()
+            source_locations.append(manifest)
+            continue
         if source.get_kind() in ["git"]:
             url = source.translate_url(
                 source.mirror.url,
@@ -284,20 +328,6 @@ def get_source_locations(sources):
             source_locations.append(
                 {
                     "type": source.get_kind(),
-                    "url": url,
-                    "commit": source.mirror.ref,
-                }
-            )
-        if source.get_kind() in ["git_repo", "git_tag"]:
-            url = source.translate_url(
-                source.mirror.url,
-                alias_override=None,
-                primary=source.mirror.primary,
-            )
-            source_locations.append(
-                {
-                    "type": "git",
-                    "x-bst-kind": source.get_kind(),
                     "url": url,
                     "commit": source.mirror.ref,
                 }

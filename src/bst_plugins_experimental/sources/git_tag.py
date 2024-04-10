@@ -822,6 +822,7 @@ class AbstractGitTagSource(Source):
 
 class GitTagSource(AbstractGitTagSource):
     # pylint: disable=attribute-defined-outside-init
+    BST_EXPORT_MANIFEST = True
 
     def get_extra_config_keys(self):
         return [
@@ -1031,6 +1032,18 @@ class GitTagSource(AbstractGitTagSource):
                 return False
 
         return True
+
+    def export_manifest(self):
+        url = self.translate_url(
+            self.mirror.url,
+            alias_override=None,
+            primary=False,
+        )
+        return {
+            "type": "git",
+            "url": url,
+            "commit": self.mirror.ref,
+        }
 
 
 # Plugin entry point
