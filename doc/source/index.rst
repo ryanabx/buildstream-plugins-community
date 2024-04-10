@@ -46,6 +46,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/git_tag
    sources/git_module
    sources/git_repo
+   sources/go_module
    sources/pypi
    sources/zip
    sources/patch_queue
