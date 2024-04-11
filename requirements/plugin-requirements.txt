@@ -8,4 +8,4 @@ arpy
 requests
 
 # git_repo source
-dulwich
+dulwich>=0.21.7
