@@ -42,6 +42,7 @@ from ._git_utils import (
     RefFormat,
     REF_REGEX,
     resolve_ref,
+    verify_version,
 )
 
 
@@ -66,7 +67,7 @@ class GitSource(Source):
         )
 
     def preflight(self):
-        pass
+        verify_version()
 
     def get_unique_key(self):
         return {"ref": self.ref, "bugfix": 1}

@@ -16,6 +16,7 @@ from stat import S_ISDIR, S_ISLNK
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
 
+import dulwich
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
@@ -486,3 +487,15 @@ def get_full_sha(source, url, short_sha):
                 return candidate
 
     raise SourceError(f"Failed to find {short_sha} from {url}")
+
+
+def verify_version():
+    required = (0, 21, 7)
+    if dulwich.__version__ < required:
+        version_string = ".".join(map(str, dulwich.__version__))
+        required_string = ".".join(map(str, required))
+        raise SourceError(
+            "Dulwich version was {} but {} required".format(
+                version_string, required_string
+            )
+        )

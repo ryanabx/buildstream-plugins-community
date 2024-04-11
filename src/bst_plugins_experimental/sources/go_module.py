@@ -27,6 +27,7 @@ from ._git_utils import (
     REF_REGEX,
     resolve_ref,
     get_full_sha,
+    verify_version,
 )
 
 
@@ -48,7 +49,7 @@ class GoModuleSource(Source):
         self.mark_download_url(self.url)
 
     def preflight(self):
-        pass
+        verify_version()
 
     def get_unique_key(self):
         return {"ref": self.ref, "module": self.module, "bugfix": 0}
