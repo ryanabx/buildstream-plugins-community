@@ -31,7 +31,7 @@ import packaging.utils
 from buildstream import Source, SourceError
 from buildstream.utils import url_directory_name
 
-from ._utils import HTTPFetcher, TarStager, ZipStager
+from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url
 
 
 # We do not support parsing HTML
@@ -84,6 +84,7 @@ class Matcher:
 
 class PyPISource(Source):
     BST_MIN_VERSION = "2.0"
+    BST_EXPORT_MANIFEST = True
 
     REST_API = "https://pypi.org/simple/{name}"
     STORAGE_ROOT = "https://files.pythonhosted.org/packages/"
@@ -188,6 +189,18 @@ class PyPISource(Source):
 
     def get_source_fetchers(self):
         return [self.fetcher]
+
+    def export_manifest(self):
+        url = translate_url(
+            self,
+            self.base_url,
+            self.suffix,
+        )
+        return {
+            "type": "archive",
+            "url": url,
+            "sha256": self.sha256sum,
+        }
 
 
 def setup():

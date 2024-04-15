@@ -48,6 +48,7 @@ from ._git_utils import (
 
 class GitSource(Source):
     BST_MIN_VERSION = "2.0"
+    BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
         CONFIG_KEYS = ["ref", "url", "track", "exclude", "ref-format"]
@@ -129,6 +130,14 @@ class GitSource(Source):
             self.ref,
         )
         mirror.init_workspace(directory)
+
+    def export_manifest(self):
+        url = self.translate_url(self.url)
+        return {
+            "type": "git",
+            "url": url,
+            "commit": self.ref,
+        }
 
 
 def setup():

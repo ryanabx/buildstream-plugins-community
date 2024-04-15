@@ -186,7 +186,6 @@ class BazelSource(Source):
 
     def track(self, previous_sources_dir):
         workspace = os.path.join(previous_sources_dir, self.workspace_dir)
-
         repo_file = os.path.join(workspace, self.repo_file)
         self._ensure_repo_file(repo_file, workspace)
 
