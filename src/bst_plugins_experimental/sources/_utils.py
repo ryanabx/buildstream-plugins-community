@@ -29,10 +29,16 @@ def get_netrc_credentials(url):
     return {}
 
 
-def translate_url(source, url, suffix, alias_override=None, primary=True):
+def translate_url(
+    source, url, suffix, alias_override=None, primary=True, extra_data=None
+):
     if get_bst_version() >= (2, 2):
         url = source.translate_url(
-            url, suffix=suffix, alias_override=alias_override, primary=primary
+            url,
+            suffix=suffix,
+            alias_override=alias_override,
+            primary=primary,
+            extra_data=extra_data,
         )
     else:
         base_url = source.translate_url(
@@ -40,6 +46,14 @@ def translate_url(source, url, suffix, alias_override=None, primary=True):
         )
         url = base_url + suffix
     return url
+
+
+class BearerAuth(requests.auth.AuthBase):
+    def __call__(self, r):
+        creds = get_netrc_credentials(r.url)
+        if "password" in creds:
+            r.headers["Authorization"] = "Bearer {password}".format(**creds)
+        return r
 
 
 class HTTPFetcher(SourceFetcher):
@@ -52,6 +66,7 @@ class HTTPFetcher(SourceFetcher):
         self.url = url
         self.suffix = suffix
         self.sha256sum = sha256sum
+
         self.mark_download_url(url)
 
     @property
@@ -66,7 +81,21 @@ class HTTPFetcher(SourceFetcher):
         return self.sha256sum is not None
 
     def fetch(self, alias_override=None):
-        url = translate_url(self.source, self.url, self.suffix, alias_override)
+        extra_data = {}
+        url = translate_url(
+            self.source,
+            self.url,
+            self.suffix,
+            alias_override,
+            extra_data=extra_data,
+        )
+
+        auth_scheme = extra_data.get("http-auth")
+        if auth_scheme == "bearer":
+            auth = BearerAuth()
+        else:
+            # Defaults to basic auth
+            auth = None
 
         with contextlib.ExitStack() as stack:
             stack.enter_context(
@@ -76,8 +105,14 @@ class HTTPFetcher(SourceFetcher):
                 tempdir = stack.enter_context(self.source.tempdir())
 
                 headers = {"Accept": "*/*", "User-Agent": "BuildStream/2"}
-                resp = requests.get(
-                    url, headers=headers, stream=True, timeout=60
+                resp = stack.enter_context(
+                    requests.get(
+                        url,
+                        headers=headers,
+                        stream=True,
+                        timeout=60,
+                        auth=auth,
+                    )
                 )
 
                 if not resp.ok:
