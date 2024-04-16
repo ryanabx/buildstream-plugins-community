@@ -105,12 +105,14 @@ class HTTPFetcher(SourceFetcher):
                 tempdir = stack.enter_context(self.source.tempdir())
 
                 headers = {"Accept": "*/*", "User-Agent": "BuildStream/2"}
-                resp = requests.get(
-                    url,
-                    headers=headers,
-                    stream=True,
-                    timeout=60,
-                    auth=auth,
+                resp = stack.enter_context(
+                    requests.get(
+                        url,
+                        headers=headers,
+                        stream=True,
+                        timeout=60,
+                        auth=auth,
+                    )
                 )
 
                 if not resp.ok:
