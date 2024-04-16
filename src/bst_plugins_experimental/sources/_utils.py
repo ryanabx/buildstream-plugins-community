@@ -66,7 +66,7 @@ class HTTPFetcher(SourceFetcher):
         return self.sha256sum is not None
 
     def fetch(self, alias_override=None):
-        url = translate_url(self, self.url, self.suffix, alias_override)
+        url = translate_url(self.source, self.url, self.suffix, alias_override)
 
         with contextlib.ExitStack() as stack:
             stack.enter_context(
