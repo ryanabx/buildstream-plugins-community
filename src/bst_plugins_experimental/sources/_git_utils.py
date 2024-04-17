@@ -414,9 +414,9 @@ def get_matching_refs(refs, tracking, exclude):
     return matching_refs
 
 
-def resolve_ref(source, url, tracking, ref_format, exclude):
-    mirror_dir = resolve_mirror_dir(source, url)
-    url = source.translate_url(url)
+def resolve_ref(source, original_url, tracking, ref_format, exclude):
+    mirror_dir = resolve_mirror_dir(source, original_url)
+    url = source.translate_url(original_url)
     source.status(f"Tracking {tracking} from {url}")
 
     client, path = get_authenticated_transport_and_path(url)
@@ -457,7 +457,7 @@ def resolve_ref(source, url, tracking, ref_format, exclude):
         return f"{tag}-0-g{resolved}"
 
     # Need to fetch to generate the ref in git-describe format
-    fetcher = GitMirror(source, url, resolved)
+    fetcher = GitMirror(source, original_url, resolved)
     fetcher.fetch()
 
     with Repo(mirror_dir) as repo:
