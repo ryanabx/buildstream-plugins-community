@@ -79,7 +79,7 @@ class PatchQueueSource(Source):
                     fail="Failed to apply patches from {}".format(self.path),
                 )
 
-    def extract_manifest(self):
+    def export_manifest(self):
         return {
             "type": "patch",
             "path": self.path,
