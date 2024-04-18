@@ -161,7 +161,7 @@ class CollectManifestElement(Element):
 
             if version is None:
                 if version_match is None:
-                    self.status("Missing version to {}.".format(dep.name))
+                    self.warn("Missing version to {}.".format(dep.name))
                 else:
                     fmt = '{}: {}: version match string "{}" did not match anything.'
                     msg = fmt.format(self.name, dep, version_match)
