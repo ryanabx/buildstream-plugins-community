@@ -143,8 +143,6 @@ class CollectManifestElement(Element):
     def extract_cpe(self, dep):
         cpe = dep.get_public_data("cpe")
 
-        sources = list(dep.sources())
-
         if cpe is None:
             cpe = {}
         else:
@@ -155,7 +153,9 @@ class CollectManifestElement(Element):
 
         version_match = cpe.pop("version-match", None)
 
-        if "version" not in cpe:
+        sources = list(dep.sources())
+
+        if "version" not in cpe and sources:
             matcher = VersionMatcher(version_match)
             version = matcher.get_version(sources)
             self.info(
