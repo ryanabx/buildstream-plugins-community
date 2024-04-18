@@ -1,4 +1,12 @@
 ===============================
+bst-plugins-experimental 1.99.1
+===============================
+o collect_manifest: Consider also _ and - as valid separators for version by default
+  and make logging less verbose.
+o {git_repo,go_module}: Correctly pass untranslated URL when tracking
+o patch_queue: Fix implementation of API for collect_manifest plugin
+
+===============================
 bst-plugins-experimental 1.99.0
 ===============================
 o snap_image: Port to non-deprecated ruamel.yaml API
