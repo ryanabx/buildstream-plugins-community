@@ -135,7 +135,7 @@ class GoModuleSource(Source):
             self.url,
             self.ref["git-ref"],
         )
-        mirror.stage(directory)
+        mirror.stage(vendor_directory)
         self._append_modules_txt(directory)
 
     def init_workspace(self, directory):
@@ -146,7 +146,7 @@ class GoModuleSource(Source):
             self.url,
             self.ref["git-ref"],
         )
-        mirror.init_workspace(directory)
+        mirror.init_workspace(vendor_directory)
         self._append_modules_txt(directory)
 
     def _append_modules_txt(self, directory):
