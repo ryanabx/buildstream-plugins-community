@@ -158,12 +158,6 @@ class CollectManifestElement(Element):
         if "version" not in cpe and sources:
             matcher = VersionMatcher(version_match)
             version = matcher.get_version(sources)
-            self.info(
-                "{} version {}".format(
-                    dep.name,
-                    version,
-                )
-            )
 
             if version is None:
                 if version_match is None:
