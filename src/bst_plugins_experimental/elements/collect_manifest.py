@@ -86,11 +86,12 @@ Currently allowed outputs are:
 Version will be calculated from commit for git and from basename of URL for
 archive.
 
-The default version regular expression is ``\\d+\\.\\d+(?:\\.\\d+)?`` (2 or 3
-numerical components separated by dots). It is possible to
-change the version regular expression with field ``version-match``.
+The default version regular expression is
+``(\\d+)(?:\\.|_|-)(\\d+)(?:\\.|_|-)?(\\d+)?`` (1, 2 or 3 numerical components
+separated by dots, underscores or dashes). It is possible to change the version
+regular expression with the field ``version-match``.
 
-The version regular exression must follow Python regular expression
+The version regular expression must follow Python regular expression
 syntax.  A version regular expression with no group will match exactly
 the version. A version regular expression with groups will match
 components of the version with each groups. The components will then
@@ -119,7 +120,7 @@ from buildstream import Element, Node, ElementError
 
 class CollectManifestElement(Element):
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 1
+    BST_ARTIFACT_VERSION = 2
 
     def configure(self, node):
         if "path" in node:
@@ -246,7 +247,7 @@ class CollectManifestElement(Element):
 
 class VersionMatcher:
 
-    DEFAULT_VERSION_RE = re.compile(r"\d+\.\d+(?:\.\d+)?")
+    DEFAULT_VERSION_RE = re.compile(r"(\d+)(?:\.|_|-)(\d+)(?:\.|_|-)?(\d+)?")
 
     def __init__(self, match):
         if match is None:
@@ -261,7 +262,8 @@ class VersionMatcher:
         if self.__match.groups == 0:
             return m.group(0)
         else:
-            return ".".join(m.groups())
+            groups = [x for x in m.groups() if x is not None]
+            return ".".join(groups)
 
     def get_version(self, sources):
         """
