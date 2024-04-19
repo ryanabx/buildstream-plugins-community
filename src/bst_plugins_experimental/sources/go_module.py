@@ -18,6 +18,7 @@ go_module - plugin for handling dependencies in go projects
 """
 
 import os
+import posixpath
 
 from buildstream import Source, SourceError
 
@@ -96,6 +97,9 @@ class GoModuleSource(Source):
                 if version.endswith("/go.sum"):
                     # We ignore these for now
                     continue
+                if version.endswith("/go.mod"):
+                    # We ignore these for now
+                    continue
 
                 if module != self.module:
                     continue
@@ -105,10 +109,15 @@ class GoModuleSource(Source):
                     _, short_sha = version.rsplit("-", 1)
                     resolved = get_full_sha(self, self.url, short_sha)
                 else:
+                    lookup = version
+                    incompatible = "+incompatible"
+                    if version.endswith(incompatible):
+                        self.warn(f"{self.module} {version}")
+                        lookup = version[: -len(incompatible)]
                     resolved = resolve_ref(
                         self,
                         self.url,
-                        version,
+                        lookup,
                         RefFormat.GIT_DESCRIBE,
                         (),
                     )
@@ -127,27 +136,35 @@ class GoModuleSource(Source):
             self.ref["git-ref"],
         )
 
-    def stage(self, directory):
-        vendor_directory = os.path.join(directory, "vendor", self.module)
+    def _do_stage(self, directory, workspace=False):
+        head, tail = posixpath.split(self.module)
+        if self.ref["go-version"].startswith(tail):
+            vendor_directory = os.path.join(directory, "vendor", head)
+            version_directory = os.path.join(directory, "vendor", self.module)
+        else:
+            vendor_directory = os.path.join(directory, "vendor", self.module)
+            version_directory = None
         os.makedirs(vendor_directory, exist_ok=True)
         mirror = GitMirror(
             self,
             self.url,
             self.ref["git-ref"],
         )
-        mirror.stage(vendor_directory)
+        if workspace:
+            mirror.init_workspace(vendor_directory)
+        else:
+            mirror.stage(vendor_directory)
+        if version_directory is not None and not os.path.exists(
+            version_directory
+        ):
+            os.symlink(".", version_directory)
         self._append_modules_txt(directory)
 
+    def stage(self, directory):
+        self._do_stage(directory)
+
     def init_workspace(self, directory):
-        vendor_directory = os.path.join(directory, "vendor", self.module)
-        os.makedirs(vendor_directory, exist_ok=True)
-        mirror = GitMirror(
-            self,
-            self.url,
-            self.ref["git-ref"],
-        )
-        mirror.init_workspace(vendor_directory)
-        self._append_modules_txt(directory)
+        self._do_stage(directory, workspace=True)
 
     def _append_modules_txt(self, directory):
         modules_txt = os.path.join(directory, "vendor/modules.txt")
