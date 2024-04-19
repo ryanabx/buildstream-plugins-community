@@ -1,4 +1,9 @@
 ===============================
+bst-plugins-experimental 1.99.2
+===============================
+o go_module: Fix repos to be staged into expected vendor directories.
+
+===============================
 bst-plugins-experimental 1.99.1
 ===============================
 o collect_manifest: Consider also _ and - as valid separators for version by default
