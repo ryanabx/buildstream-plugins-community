@@ -1,4 +1,11 @@
 ===============================
+bst-plugins-experimental 1.99.3
+===============================
+o go_module: Support projects with multiple versioned sub-trees in git. Support
+  larger subset of go.sum syntax
+o {git_repo,go_module}: Fix MissingCommitError being raised in some cases
+
+===============================
 bst-plugins-experimental 1.99.2
 ===============================
 o go_module: Fix repos to be staged into expected vendor directories.
