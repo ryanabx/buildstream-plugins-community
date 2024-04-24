@@ -142,7 +142,13 @@ class BazelRule:
 
 
 def extract_dependencies(element):
-    return element.dependencies(recurse=False)
+    deps = set()
+    for dep in element.dependencies(recurse=False):
+        if dep.get_kind() == "stack":
+            deps.update(extract_dependencies(dep))
+        else:
+            deps.add(dep)
+    return deps
 
 
 def make_filegroup(element, manifest, **extra):
