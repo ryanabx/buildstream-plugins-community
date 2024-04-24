@@ -187,9 +187,7 @@ def make_cc_library(element, manifest, includes=None, **extra):
         includes = []
 
     name = element.normal_name + "_cc"
-    deps = [
-        dep.normal_name + "_cc" for dep in element.dependencies(recurse=False)
-    ]
+    deps = [dep.normal_name + "_cc" for dep in extract_dependencies(element)]
     data = [element.normal_name]
 
     srcs = set()
