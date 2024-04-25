@@ -1,6 +1,5 @@
 include:
   - template: Code-Quality.gitlab-ci.yml
-  - template: License-Scanning.gitlab-ci.yml
   - template: SAST.gitlab-ci.yml
 
 image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:38-${DOCKER_IMAGE_VERSION}
