@@ -31,7 +31,7 @@ import packaging.utils
 from buildstream import Source, SourceError
 from buildstream.utils import url_directory_name
 
-from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url
+from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url, add_alias
 
 
 # We do not support parsing HTML
@@ -196,11 +196,13 @@ class PyPISource(Source):
             self.base_url,
             self.suffix,
         )
-        return {
+        manifest = {
             "type": "archive",
             "url": url,
             "sha256": self.sha256sum,
         }
+        add_alias(manifest, self.base_url)
+        return manifest
 
 
 def setup():

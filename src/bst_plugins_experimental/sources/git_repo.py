@@ -44,6 +44,7 @@ from ._git_utils import (
     resolve_ref,
     verify_version,
 )
+from ._utils import add_alias
 
 
 class GitSource(Source):
@@ -133,11 +134,22 @@ class GitSource(Source):
 
     def export_manifest(self):
         url = self.translate_url(self.url)
-        return {
+        manifest = {
             "type": "git",
             "url": url,
             "commit": self.ref,
         }
+        if self.tracking:
+            if self.tracking.startswith("refs/"):
+                manifest["refspecs"] = [self.tracking]
+            else:
+                manifest["refspecs"] = [
+                    "refs/heads/" + self.tracking,
+                    "refs/tags/" + self.tracking,
+                ]
+
+        add_alias(manifest, self.url)
+        return manifest
 
 
 def setup():

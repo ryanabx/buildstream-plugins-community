@@ -26,7 +26,7 @@ import os
 import requests
 from buildstream import Source, SourceError, utils
 
-from ._utils import HTTPFetcher, TarStager, ZipStager
+from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url, add_alias
 
 PKG_INDEX = "modules/02packages.details.txt.gz"
 BY_AUTHOR = "authors/id/"
@@ -35,6 +35,7 @@ UTF_CODEC = codecs.lookup("utf-8")
 
 class CpanSource(Source):
     BST_MIN_VERSION = "2.0"
+    BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
         node.validate_keys(
@@ -127,6 +128,20 @@ class CpanSource(Source):
 
     def is_cached(self):
         return self.fetcher.is_cached()
+
+    def export_manifest(self):
+        url = translate_url(
+            self,
+            self.orig_index,
+            self.suffix,
+        )
+        manifest = {
+            "type": "archive",
+            "url": url,
+            "sha256": self.sha256sum,
+        }
+        add_alias(manifest, self.orig_index)
+        return manifest
 
 
 def setup():
