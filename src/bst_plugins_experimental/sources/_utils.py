@@ -12,6 +12,12 @@ from buildstream import SourceFetcher, SourceError
 from buildstream.utils import get_bst_version
 
 
+def add_alias(manifest, original_url):
+    if not manifest["url"].startswith(original_url):
+        alias, _, _ = original_url.partition(":")
+        manifest["alias"] = alias
+
+
 def get_netrc_credentials(url):
     p = urlparse(url)
     if p.scheme != "https":
