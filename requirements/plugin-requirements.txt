@@ -7,5 +7,8 @@ arpy
 # Bazel source
 requests
 
-# git_repo source
+# git_repo and cargo2 source
 dulwich>=0.21.7
+
+# cargo2 source
+tomlkit

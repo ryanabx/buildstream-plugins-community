@@ -40,6 +40,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    :caption: Contained Sources
 
    sources/bazel_source
+   sources/cargo2
    sources/cpan
    sources/deb
    sources/ostree
