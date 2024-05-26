@@ -617,9 +617,8 @@ def config_inherit_workspace(config, workspace_config):
         for deps in dependencies:
             inherit_deps(deps, workspace_deps)
 
-    workspace_package = workspace_config.get("package")
-    if workspace_package is not None:
-        inherit_package(config["package"], workspace_package)
+    inherit_package(config, workspace_config)
+    inherit_lints(config, workspace_config)
 
 
 # inherit_package()
@@ -629,9 +628,12 @@ def config_inherit_workspace(config, workspace_config):
 # <https://doc.rust-lang.org/cargo/reference/workspaces.html#the-package-table>
 #
 # Args:
-#    items (dict): The crate's [package] items
-#    workspace_items (dict): Workspace's [package] items
-def inherit_package(items, workspace_items):
+#    config (dict): The crate config
+#    workspace_config (dict): The workspace config
+def inherit_package(config, workspace_config):
+    workspace_items = workspace_config.get("package")
+    items = config.get("package")
+
     for key, value in items.items():
         if isinstance(value, dict) and "workspace" in value:
             workspace_value = workspace_items.get(key)
@@ -642,6 +644,21 @@ def inherit_package(items, workspace_items):
                 )
 
             items[key] = workspace_value
+
+
+# inherit_lints()
+#
+# Inherits lints from the workspace. Lints are either completely overwritten by
+# workspace values or defined by the crate itself.
+# <https://doc.rust-lang.org/cargo/reference/workspaces.html#the-lints-table>
+#
+# Args:
+#    config (dict): The crate config
+#    workspace_config (dict): The workspace config
+def inherit_lints(config, workspace_config):
+    if config.get("lints", {}).get("workspace"):
+        if workspace_config.get("lints"):
+            config["lints"] = workspace_config.get("lints")
 
 
 # inherit_deps()
