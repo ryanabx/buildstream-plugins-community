@@ -67,6 +67,7 @@ only ``includes`` is supported.
 
 import re
 import posixpath
+from pathlib import Path
 
 from buildstream import (  # pylint: disable=import-error
     Element,
@@ -195,7 +196,7 @@ def make_cc_library(element, manifest, includes=None, **extra):
     hdrs = set()
 
     for item in manifest:
-        _, ext = posixpath.splitext(item)
+        ext = "".join(Path(item).suffixes)
         if SRC_EXT.fullmatch(ext, 1):
             # looks like a source
             srcs.add(item)

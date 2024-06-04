@@ -45,12 +45,20 @@ filegroup(
         "usr/testincs/ccimp_shared/ccimp_shared.inl",
         "usr/testincs/ccimp_shared/ccimp_shared.nonesuch",
         "usr/testlibs/ccimp_shared/ccimp_shared.so",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.1",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.1.6",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.6",
     ],
 )
 
 cc_library(
     name = "bazelize-ccimp_shared_cc",
-    srcs = ["usr/testlibs/ccimp_shared/ccimp_shared.so"],
+    srcs = [
+        "usr/testlibs/ccimp_shared/ccimp_shared.so",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.1",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.1.6",
+        "usr/testlibs/ccimp_shared/ccimp_shared.so.6",
+    ],
     hdrs = [
         "usr/testincs/ccimp_shared/ccimp_shared.H",
         "usr/testincs/ccimp_shared/ccimp_shared.h",
