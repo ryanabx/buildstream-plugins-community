@@ -1,3 +1,3 @@
-base = ccimp_multi
+base = libccimp_multi
 libext = X.ifso X.so
 include ccimp_gen

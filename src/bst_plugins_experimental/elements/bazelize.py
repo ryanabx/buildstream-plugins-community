@@ -201,7 +201,9 @@ def make_cc_library(element, manifest, includes=None, **extra):
 
     for item in manifest:
         ext = "".join(Path(item).suffixes)
-        if SRC_EXT.fullmatch(ext, 1):
+        if SRC_EXT.fullmatch(ext, 1) and posixpath.basename(item).startswith(
+            "lib"
+        ):
             # looks like a source
             srcs.add(item)
         elif HDR_EXT.fullmatch(ext, 1):
