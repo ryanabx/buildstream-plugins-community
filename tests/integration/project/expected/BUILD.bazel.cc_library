@@ -100,3 +100,32 @@ cc_library(
     ],
     data = ["bazelize-ccimp_static"],
 )
+
+filegroup(
+    name = "bazelize-ccmod",
+    srcs = [
+        "usr/testincs/ccmod/ccmod.H",
+        "usr/testincs/ccmod/ccmod.h",
+        "usr/testincs/ccmod/ccmod.hh",
+        "usr/testincs/ccmod/ccmod.hpp",
+        "usr/testincs/ccmod/ccmod.hxx",
+        "usr/testincs/ccmod/ccmod.inc",
+        "usr/testincs/ccmod/ccmod.inl",
+        "usr/testincs/ccmod/ccmod.nonesuch",
+        "usr/testlibs/ccmod/ccmod.so",
+    ],
+)
+
+cc_library(
+    name = "bazelize-ccmod_cc",
+    hdrs = [
+        "usr/testincs/ccmod/ccmod.H",
+        "usr/testincs/ccmod/ccmod.h",
+        "usr/testincs/ccmod/ccmod.hh",
+        "usr/testincs/ccmod/ccmod.hpp",
+        "usr/testincs/ccmod/ccmod.hxx",
+        "usr/testincs/ccmod/ccmod.inc",
+        "usr/testincs/ccmod/ccmod.inl",
+    ],
+    data = ["bazelize-ccmod"],
+)
