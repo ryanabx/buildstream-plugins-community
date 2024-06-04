@@ -142,7 +142,13 @@ class BazelRule:
 
 
 def extract_dependencies(element):
-    return element.dependencies(recurse=False)
+    deps = set()
+    for dep in element.dependencies(recurse=False):
+        if dep.get_kind() == "stack":
+            deps.update(extract_dependencies(dep))
+        else:
+            deps.add(dep)
+    return deps
 
 
 def make_filegroup(element, manifest, **extra):
@@ -187,9 +193,7 @@ def make_cc_library(element, manifest, includes=None, **extra):
         includes = []
 
     name = element.normal_name + "_cc"
-    deps = [
-        dep.normal_name + "_cc" for dep in element.dependencies(recurse=False)
-    ]
+    deps = [dep.normal_name + "_cc" for dep in extract_dependencies(element)]
     data = [element.normal_name]
 
     srcs = set()
