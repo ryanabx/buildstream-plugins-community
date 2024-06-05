@@ -1,4 +1,13 @@
 ===============================
+bst-plugins-experimental 1.99.4
+===============================
+o bazelize: Do not include libraries that don't start with 'lib' to skip loadable modules
+o bazelize: traverse stack elements when extracting dependencies
+o bazelize: Extend src filter for cc_library to include soname with version infomation
+o collect_manifest: Revert "Extend default regular expression for underscore/dash separators"
+o collect_manifest: Augment manifests with alias and git_repo with refspecs
+
+===============================
 bst-plugins-experimental 1.99.3
 ===============================
 o go_module: Support projects with multiple versioned sub-trees in git. Support
