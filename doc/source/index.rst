@@ -33,6 +33,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    elements/qmake
    elements/oci
    elements/pyproject
+   elements/ostree
 
 .. toctree::
    :maxdepth: 1
