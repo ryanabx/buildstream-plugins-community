@@ -56,13 +56,13 @@ class FlatpakImageElement(Element):
                 "include",
                 "exclude",
                 "metadata",
-                "appstream-origin",
+                "component-ids",
             ]
         )
         self.directory = self.node_subst_vars(node.get_scalar("directory"))
         self.include = node.get_str_list("include")
         self.exclude = node.get_str_list("exclude")
-        self.appstream_origin = node.get_str("appstream-origin", None)
+        self.component_ids = node.get_str_list("component-ids")
         self.metadata = configparser.ConfigParser()
         self.metadata.optionxform = str
         self.metadata_dict = {}
@@ -78,10 +78,8 @@ class FlatpakImageElement(Element):
             self.__layout = {}
 
         if self.metadata.has_section("Application"):
-            self.component_id = self.metadata["Application"]["name"]
             self.component_type = "application"
         elif self.metadata.has_section("Runtime"):
-            self.component_id = self.metadata["Runtime"]["name"]
             self.component_type = "runtime"
         else:
             raise ElementError(
@@ -106,8 +104,8 @@ class FlatpakImageElement(Element):
         key["include"] = sorted(self.include)
         key["exclude"] = sorted(self.exclude)
         key["metadata"] = self.metadata_dict
-        if self.appstream_origin is not None:
-            key["appstream-origin"] = self.appstream_origin
+        if self.component_ids:
+            key["component-ids"] = self.component_ids
         key["version"] = 3  # Used to force rebuilds after editing the plugin
         return key
 
@@ -179,34 +177,34 @@ class FlatpakImageElement(Element):
         return self.__install_root
 
     def _appstream_compose(self, sandbox):
-        if not self.appstream_origin:
+        if not self.component_ids:
             return
         with sandbox.batch(root_read_only=True, collect=self.__install_root):
-            cmd = " ".join(
-                [
-                    "appstreamcli",
-                    "compose",
-                    "--components",
-                    self.component_id,
-                    "--result-root",
-                    self.__install_root,
-                    "--prefix",
-                    self.directory,
-                    "--data-dir",
-                    os.path.join(
-                        self.__input, self.directory.lstrip("/"), "share"
-                    ),
-                    "--origin",
-                    self.appstream_origin,
-                    self.__input,
-                ]
-            )
-            if self.appstream_origin:
-                sandbox.run(
-                    ["sh", "-c", "-e", cmd + "\n"],
-                    root_read_only=True,
-                    label=cmd,
+            for component_id in self.component_ids:
+                cmd = " ".join(
+                    [
+                        "appstreamcli",
+                        "compose",
+                        "--components",
+                        component_id,
+                        "--result-root",
+                        self.__install_root,
+                        "--prefix",
+                        self.directory,
+                        "--data-dir",
+                        os.path.join(
+                            self.__input, self.directory.lstrip("/"), "share"
+                        ),
+                        "--origin",
+                        component_id,
+                        self.__input,
+                    ]
                 )
+            sandbox.run(
+                ["sh", "-c", "-e", cmd + "\n"],
+                root_read_only=True,
+                label=cmd,
+            )
 
 
 def setup():
