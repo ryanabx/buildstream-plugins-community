@@ -81,6 +81,8 @@ class FlatpakImageElement(Element):
             self.component_type = "application"
         elif self.metadata.has_section("Runtime"):
             self.component_type = "runtime"
+            if self.metadata.has_section("ExtensionOf"):
+                self.component_type = "runtime_extension"
         else:
             raise ElementError(
                 "Either Application or Runtime section must be present in metadata"
@@ -106,7 +108,7 @@ class FlatpakImageElement(Element):
         key["metadata"] = self.metadata_dict
         if self.component_ids:
             key["component-ids"] = self.component_ids
-        key["version"] = 3  # Used to force rebuilds after editing the plugin
+        key["version"] = 4  # Used to force rebuilds after editing the plugin
         return key
 
     def configure_sandbox(self, sandbox):
@@ -166,7 +168,7 @@ class FlatpakImageElement(Element):
         if allfiles.exists(reldirectory):
             subdir = allfiles.open_directory(reldirectory)
             filesdir.import_files(subdir)
-        if allfiles.exists("etc"):
+        if allfiles.exists("etc") and self.component_type == "runtime":
             etcdir = allfiles.open_directory("etc")
             filesetcdir = filesdir.open_directory("etc", create=True)
             filesetcdir.import_files(etcdir)

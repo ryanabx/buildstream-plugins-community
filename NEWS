@@ -4,6 +4,7 @@ bst-plugins-experimental Unreleased
 o flatpak_image: API change: Drop origin config option, add component-ids. This API change
   is necessary for being able to compose multiple metainfo files in same image. Also origin
   is supposed to be component id.
+o flatpak_image: Fix bug where /etc gets imported on apps and runtime extensions
 
 ===============================
 bst-plugins-experimental 1.99.4
