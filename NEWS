@@ -1,6 +1,7 @@
 ===============================
-bst-plugins-experimental Unreleased
+bst-plugins-experimental 1.100.0
 ===============================
+o IMPORTANT: Project will be renamed to buildstream-plugins-community
 o flatpak_image: API change: Drop origin config option, add component-ids. This API change
   is necessary for being able to compose multiple metainfo files in same image. Also origin
   is supposed to be component id.
