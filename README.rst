@@ -1,6 +1,8 @@
 BuildStream Experimental Plugins
 ********************************
 
+IMPORTANT: This project will be renamed soon to buildstream-plugins-community
+
 A collection of "experimental" plugins for BuildStream 2.0.
 
 This repo collects plugins which don't provide the strong API guarantees
