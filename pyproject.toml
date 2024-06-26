@@ -18,8 +18,9 @@ dependencies = [
 dynamic = ["version"]
 
 [project.urls]
-documentation  = "https://buildstream.gitlab.io/bst-plugins-experimental/"
-repository = "https://gitlab.com/BuildStream/bst-plugins-experimental"
+Homepage = "https://buildstream.gitlab.io/bst-plugins-experimental/"
+Documentation  = "https://buildstream.gitlab.io/bst-plugins-experimental/"
+Repository = "https://gitlab.com/BuildStream/bst-plugins-experimental"
 
 [tool.setuptools_scm]
 

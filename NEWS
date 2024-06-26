@@ -1,4 +1,10 @@
 ===============================
+bst-plugins-experimental 1.100.1
+===============================
+o IMPORTANT: Project will be renamed to buildstream-plugins-community
+o Add mandatory pip field Homepage
+
+===============================
 bst-plugins-experimental 1.100.0
 ===============================
 o IMPORTANT: Project will be renamed to buildstream-plugins-community
