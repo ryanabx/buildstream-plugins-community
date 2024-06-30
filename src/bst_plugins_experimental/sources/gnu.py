@@ -116,9 +116,7 @@ class GnuSource(Source):
 
         self.load_ref(node)
 
-        self.name = node.get_str("name", None)
-        if self.name is None:
-            raise SourceError(f"{self}: Missing name")
+        self.name = node.get_str("name")
         self.dirname = node.get_str("dirname", self.name)
         self.pattern = REGEX.format(name=self.name, dirname=self.dirname)
 
