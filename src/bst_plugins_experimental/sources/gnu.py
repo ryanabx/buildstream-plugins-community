@@ -56,13 +56,14 @@ gnu - automatically track gnu projects
      sha256sum: f14c83cfebcc9427f2c3cea7258bd90df972d92eb26752da4ddad81c87a0faa4
 """
 
-import tarfile
 import gzip
 import os
-import shutil
 import re
-import urllib.request
+
+import requests
 from buildstream import Source, SourceError, utils
+from ._utils import HTTPFetcher, TarStager
+
 
 # Supported compression algorithms, ordered from least-preferred to most-preferred
 COMPRESSION = ["gz", "bz2", "xz"]
@@ -73,28 +74,6 @@ COMPRESSION = ["gz", "bz2", "xz"]
 REGEX = (
     r"\.\/gnu\/({{dirname}}\/.*{{name}}-([0-9][0-9.]*)\.tar\.({exts}))(?!.)"
 ).format(exts="|".join(COMPRESSION))
-
-
-def _strip_top_dir_one(member, attr):
-    path = getattr(member, attr)
-    trail_slash = path.endswith("/")
-    path = path.rstrip("/")
-    splitted = getattr(member, attr).split("/", 1)
-    if len(splitted) == 2:
-        new_path = splitted[1]
-        if trail_slash:
-            new_path += "/"
-        setattr(member, attr, new_path)
-        return True
-    return False
-
-
-def strip_top_dir(members):
-    for member in members:
-        if _strip_top_dir_one(member, "path"):
-            if member.type == tarfile.LNKTYPE:
-                _strip_top_dir_one(member, "linkname")
-            yield member
 
 
 # First we stort by version numbers, then by compression method preference
@@ -110,20 +89,24 @@ class GnuSource(Source):
 
     def configure(self, node):
         node.validate_keys(
-            ["suffix", "name", "dirname", "sha256sum", "mirror"]
+            ["name", "dirname", "mirror"]
             + Source.COMMON_CONFIG_KEYS
+        )
+
+        self.name = node.get_str("name")
+        dirname = node.get_str("dirname", self.name)
+        self.pattern = REGEX.format(name=self.name, dirname=dirname)
+
+        self.mirror_directory = os.path.join(
+            self.get_mirror_directory(), utils.url_directory_name(dirname)
         )
 
         self.load_ref(node)
 
-        self.name = node.get_str("name")
-        self.dirname = node.get_str("dirname", self.name)
-        self.pattern = REGEX.format(name=self.name, dirname=self.dirname)
-
-        self.orig_mirror = node.get_str(
+        self.base_url = node.get_str(
             "mirror", "https://ftpmirror.gnu.org/gnu/"
         )
-        self.mirror = self.translate_url(self.orig_mirror)
+        self.mark_download_url(self.base_url)
 
     def preflight(self):
         pass
@@ -132,115 +115,90 @@ class GnuSource(Source):
         return [self.suffix, self.sha256sum]
 
     def load_ref(self, node):
-        self.sha256sum = node.get_str("sha256sum", None)
-        self.suffix = node.get_str("suffix", None)
+        ref_mapping = node.get_mapping("ref", None)
+        if ref_mapping:
+            self.suffix = ref_mapping.get_str("suffix")
+            self.sha256sum = ref_mapping.get_str("sha256sum")
+            self.fetcher = HTTPFetcher(
+                self,
+                self.mirror_directory,
+                self.base_url,
+                self.suffix,
+                self.sha256sum,
+            )
 
     def get_ref(self):
-        if self.suffix is None or self.sha256sum is None:
-            return None
-        return {"suffix": self.suffix, "sha256sum": self.sha256sum}
+        if self.suffix and self.sha256sum:
+            return {
+                "sha256sum": self.sha256sum,
+                "suffix": self.suffix,
+            }
+        return None
 
     def set_ref(self, ref, node):
-        node["suffix"] = self.suffix = ref["suffix"]
-        node["sha256sum"] = self.sha256sum = ref["sha256sum"]
+        self.suffix = ref["suffix"]
+        self.sha256sum = ref["sha256sum"]
+        node["ref"] = ref
 
     def track(self):
-        old_suffix = self.suffix
-        old_hash = self.sha256sum
-        self.suffix = self.sha256sum = None
-
         found = None
         # TODO: is it possible to cache this data somewhere so we only download
         #       this index once per invocation of `bst source track`?
         # TODO: Should we make this URL configurable somehow?
-        with urllib.request.urlopen(
-            "https://ftp.gnu.org/find.txt.gz"
-        ) as response:
-            with gzip.open(response, mode="rt") as text:
-                versions = re.findall(self.pattern, text.read())
-                versions = list(set(versions))  # Remove duplicates
-                if len(versions) > 0:
-                    versions.sort(reverse=True, key=_version_sort_key)
-                    found = versions[0][0]
+        index_url = "https://ftp.gnu.org/find.txt.gz"
+
+        resp = requests.get(index_url, timeout=60)
+
+        if not resp.ok:
+            raise SourceError(
+                f"{resp.url} returned HTTP Error {resp.status_code}: {resp.reason}"
+            )
+
+        text = gzip.decompress(resp.content).decode()
+
+        versions = re.findall(self.pattern, text)
+        versions = list(set(versions))  # Remove duplicates
+        if len(versions) > 0:
+            versions.sort(reverse=True, key=_version_sort_key)
+            found = versions[0][0]
+
         if not found:
             raise SourceError(
-                f'{self}: "{self.name}" not found in {self.mirror}/{self.dirname}'
+                f'{self}: "{self.name}" not found in {index_url}'
             )
 
-        self.suffix = found
-        self.sha256sum = self.fetch()
+        suffix = found
 
-        self.info(f"Found tarball: {found} (hash: {self.sha256sum})")
-        if (
-            old_hash is not None
-            and old_suffix == self.suffix
-            and old_hash != self.sha256sum
-        ):
-            raise SourceError(
-                f"{self}: {found} file changed its hash upstream! Potential man-in-the-middle attack!"
-            )
-        return self.get_ref()
+        if suffix == self.fetcher.suffix:
+            sha256sum = self.fetcher.sha256sum
+        else:
+            sha256sum = None
 
-    def _get_mirror_dir(self):
-        return os.path.join(
-            self.get_mirror_directory(), utils.url_directory_name(self.name)
+        fetcher = HTTPFetcher(
+            self.mirror_directory,
+            self.base_url,
+            suffix,
+            sha256sum,
         )
 
-    def _get_mirror_file(self, sha=None):
-        return os.path.join(self._get_mirror_dir(), sha or self.sha256sum)
+        sha256sum = fetcher.fetch()
 
-    def fetch(self):
-        url = self.mirror + self.suffix
-        self.info(f"Fetching URL: {url}")
-
-        # More or less copied from _downloadablefilesource.py
-        try:
-            with self.tempdir() as tempdir:
-                default_name = os.path.basename(url)
-                request = urllib.request.Request(url)
-                request.add_header("Accept", "*/*")
-                request.add_header("User-Agent", "BuildStream/2")
-
-                with urllib.request.urlopen(request) as response:
-                    info = response.info()
-                    filename = info.get_filename(default_name)
-                    filename = os.path.basename(filename)
-                    local_file = os.path.join(tempdir, filename)
-                    with open(local_file, "wb") as dest:
-                        shutil.copyfileobj(response, dest)
-
-                if not os.path.isdir(self._get_mirror_dir()):
-                    os.makedirs(self._get_mirror_dir())
-
-                sha256 = utils.sha256sum(local_file)
-                if self.sha256sum is not None and sha256 != self.sha256sum:
-                    raise SourceError(
-                        f"{self}: sha256 of {url} has changed! Expected: {self.sha256sum}, got: {sha256}!"
-                    )
-                os.rename(local_file, self._get_mirror_file(sha256))
-                return sha256
-
-        except (
-            urllib.error.URLError,
-            urllib.error.ContentTooShortError,
-            OSError,
-        ) as e:
-            raise SourceError(
-                f"{self}: Error mirroring {url}: {e}", temporary=True
-            ) from e
+        self.info(f"Found tarball: {found} (hash: {self.sha256sum})")
+        return {
+            "sha256sum": sha256sum,
+            "suffix": suffix,
+        }
 
     def stage(self, directory):
-        if not os.path.exists(self._get_mirror_file()):
-            raise SourceError(
-                f"{self}: Cannot find mirror file {self._get_mirror_file()}"
-            )
-        with tarfile.open(self._get_mirror_file(), "r:*") as tar:
-            tar.extractall(
-                path=directory, members=strip_top_dir(tar.getmembers())
-            )
+        stager = TarStager(self.fetcher.mirror_file)
+
+        stager.stage(directory)
 
     def is_cached(self):
-        return os.path.isfile(self._get_mirror_file())
+        return self.fetcher.is_cached()
+
+    def get_source_fetchers(self):
+        return [self.fetcher]
 
 
 def setup():
