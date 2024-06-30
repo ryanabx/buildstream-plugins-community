@@ -89,8 +89,7 @@ class GnuSource(Source):
 
     def configure(self, node):
         node.validate_keys(
-            ["name", "dirname", "mirror"]
-            + Source.COMMON_CONFIG_KEYS
+            ["name", "dirname", "mirror", "track"] + Source.COMMON_CONFIG_KEYS
         )
 
         self.name = node.get_str("name")
@@ -100,6 +99,8 @@ class GnuSource(Source):
         self.mirror_directory = os.path.join(
             self.get_mirror_directory(), utils.url_directory_name(dirname)
         )
+
+        self.tracking = node.get_bool("track", True)
 
         self.load_ref(node)
 
@@ -141,6 +142,10 @@ class GnuSource(Source):
         node["ref"] = ref
 
     def track(self):
+        if not self.tracking:
+            # Use requested tracking to be stopped, most likely because source is frozen
+            return None
+
         found = None
         # TODO: is it possible to cache this data somewhere so we only download
         #       this index once per invocation of `bst source track`?
