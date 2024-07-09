@@ -371,32 +371,12 @@ class GitTagMirror(SourceFetcher):
             self.url, alias_override=alias_override, primary=self.primary
         )
 
-        mirror = self.mirror_path()
-
-        if alias_override:
-            remote_name = utils.url_directory_name(alias_override)
-            _, remotes = self.source.check_output(
-                [self.source.host_git, "remote"],
-                fail="Failed to retrieve list of remotes in {}".format(mirror),
-                cwd=mirror,
-            )
-            if remote_name not in remotes.splitlines():
-                self.source.call(
-                    [self.source.host_git, "remote", "add", remote_name, url],
-                    fail="Failed to add remote {} with url {}".format(
-                        remote_name, url
-                    ),
-                    cwd=mirror,
-                )
-        else:
-            remote_name = "origin"
-
         self.source.call(
             [
                 self.source.host_git,
                 "fetch",
-                remote_name,
                 "--prune",
+                url,
                 "--tags",
                 "--force",
             ],
