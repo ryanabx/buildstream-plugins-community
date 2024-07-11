@@ -16,7 +16,8 @@
 #  Authors:
 #        Jonathan Maw <jonathan.maw@codethink.co.uk>
 
-"""x86 image build element
+"""
+x86 image build element
 
 A `ScriptElement <https://docs.buildstream.build/master/buildstream.scriptelement.html#module-buildstream.scriptelement>`_
 implementation for creating x86 disk images

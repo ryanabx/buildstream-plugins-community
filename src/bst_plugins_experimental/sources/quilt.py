@@ -15,7 +15,8 @@
 #
 #  Authors:
 #        Phillip Smyth <phillip.smyth@codethink.co.uk>
-"""A source implementation for using quilt to add patches.
+"""
+A source implementation for using quilt to add patches.
 
 **Usage:**
 
@@ -32,8 +33,8 @@
 """
 
 import os
-from buildstream import Source, SourceError
-from buildstream import utils
+
+from buildstream import Source, SourceError, utils
 
 
 class QuiltSource(Source):
