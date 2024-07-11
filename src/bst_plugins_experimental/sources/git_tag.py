@@ -998,8 +998,7 @@ class GitTagSource(AbstractGitTagSource):
     def get_source_fetchers(self):
         yield self.mirror
         self.refresh_submodules()
-        for submodule in self.submodules:
-            yield submodule
+        yield from self.submodules
 
     def have_all_extra_refs(self):
         self.refresh_submodules()
