@@ -17,7 +17,8 @@
 #  Authors:
 #        Abderrahim Kitouni <abderrahim.kitouni@codethink.co.uk>
 #        Darius Makovsky <darius.makovsky@codethink.co.uk>
-"""Bazelize element plugin
+"""
+Bazelize element plugin
 
 An element that creates a Bazel project from its build dependencies.
 

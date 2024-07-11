@@ -53,9 +53,7 @@ import tarfile
 from contextlib import contextmanager
 
 import arpy
-from buildstream import SourceError
-from buildstream import utils
-
+from buildstream import SourceError, utils
 
 from buildstream.downloadablefilesource import DownloadableFileSource
 
