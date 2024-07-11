@@ -85,15 +85,20 @@ class FlatpakRepoElement(ScriptElement):
                         "Dependency specified as both a flatpak image and a stack"
                     )
 
-            if flatpak_image_dep:
-                self._layout_flatpak(dep.element, dep.path, flatpak_branch)
-            elif flatpak_stack_dep:
-                for flatpak_image in dep.element.dependencies(recurse=False):
-                    self._layout_flatpak(
-                        flatpak_image, dep.path, flatpak_branch, is_stack=True
-                    )
-            else:
-                self.layout_add(dep.element, dep.path, "/")
+                if flatpak_image_dep:
+                    self._layout_flatpak(dep.element, dep.path, flatpak_branch)
+                elif flatpak_stack_dep:
+                    for flatpak_image in dep.element.dependencies(
+                        recurse=False
+                    ):
+                        self._layout_flatpak(
+                            flatpak_image,
+                            dep.path,
+                            flatpak_branch,
+                            is_stack=True,
+                        )
+                else:
+                    self.layout_add(dep.element, dep.path, "/")
 
         if not self._flatpaks:
             raise ElementError(
