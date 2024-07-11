@@ -508,12 +508,9 @@ class OciElement(Element):
         pass
 
     def _build_image(self, sandbox, image, root, output):
-        if "layer" in image:
-            if root.exists("parent_checkout"):
-                root.remove("parent_checkout", recursive=True)
-            parent_checkout = root.open_directory(
-                "parent_checkout", create=True
-            )
+        if root.exists("parent_checkout"):
+            root.remove("parent_checkout", recursive=True)
+        parent_checkout = root.open_directory("parent_checkout", create=True)
 
         layer_descs = []
         layer_files = []
