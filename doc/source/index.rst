@@ -52,3 +52,4 @@ bst-plugins-experimental package and enabled it in your `project configuration f
    sources/zip
    sources/patch_queue
    sources/gnu
+   sources/gen_cargo_lock
