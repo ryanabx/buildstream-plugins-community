@@ -248,7 +248,7 @@ class BazelizeElement(Element):
     # pylint: disable=attribute-defined-outside-init
 
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 2
+    BST_ARTIFACT_VERSION = 2.1
 
     BST_STRICT_REBUILD = True
     BST_FORBID_RDEPENDS = True
