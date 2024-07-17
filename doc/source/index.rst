@@ -41,6 +41,7 @@ bst-plugins-experimental package and enabled it in your `project configuration f
 
    sources/bazel_source
    sources/cpan
+   sources/crate
    sources/deb
    sources/ostree
    sources/quilt
