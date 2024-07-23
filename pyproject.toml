@@ -57,6 +57,7 @@ pyproject = "bst.plugins_experimental.elments.pyproject"
 
 [project.entry-points."buildstream.plugins.sources"]
 bazel_source = "bst_plugins_experimental.sources.bazel_source"
+cargo2 = "bst_plugins_experimental.sources.cargo2"
 cpan = "bst_plugins_experimental.sources.cpan"
 deb = "bst_plugins_experimental.sources.deb"
 git_module = "bst_plugins_experimental.sources.git_module"
