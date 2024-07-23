@@ -103,6 +103,8 @@ import dulwich
 from dulwich.repo import Repo
 import tomlkit
 
+from ._git_utils import verify_version
+
 
 # CrateRegistry()
 #
@@ -729,10 +731,16 @@ class CargoSource(Source):
         self.load_ref(node)
 
     def preflight(self):
-        return
+        verify_version()
 
     def get_unique_key(self):
-        return [self.original_url, self.cargo_lock, self.vendor_dir, self.ref, "x"]
+        return [
+            self.original_url,
+            self.cargo_lock,
+            self.vendor_dir,
+            self.ref,
+            "x",
+        ]
 
     def is_resolved(self):
         return (self.ref is not None) and all(
