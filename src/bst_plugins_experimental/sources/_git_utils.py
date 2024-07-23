@@ -423,7 +423,7 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
 
     try:
         refs = client.get_refs(path)
-    except (GitProtocolError, HTTPUnauthorized) as exc:
+    except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as exc:
         raise SourceError(f"Failed to track {url}") from exc
 
     matching_refs = get_matching_refs(refs, tracking, exclude)
