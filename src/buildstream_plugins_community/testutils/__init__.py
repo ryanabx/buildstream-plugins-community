@@ -4,7 +4,7 @@ from .repo import Git, OSTree, Tar, Zip
 
 
 # TODO: can we get this from somewhere? pkg_resources?
-package_name = "bst_plugins_experimental"
+package_name = "buildstream_plugins_community"
 
 
 def register_sources():

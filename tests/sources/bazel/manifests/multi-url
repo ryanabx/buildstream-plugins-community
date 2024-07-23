@@ -3,8 +3,8 @@ resolved = [
         "original_attributes": {
             "name": "foo",
             "urls": [
-                     "https://gitlab.com/BuildStream/bst-plugins-experimental/blob/ff890206ccea24c30aec9a503c196ad58ef4af83/src/bst_plugins_experimental/sources/bazel_source.py",
-                     "https://gitlab.com/BuildStream/bst-plugins-experimental/blob/81dc02c3022418cf4ba6c094906a5c84b2b14961/src/bst_plugins_experimental/sources/bazel_source.py",
+                     "https://gitlab.com/BuildStream/buildstream-plugins-community/blob/ff890206ccea24c30aec9a503c196ad58ef4af83/src/bst_plugins_experimental/sources/bazel_source.py",
+                     "https://gitlab.com/BuildStream/buildstream-plugins-community/blob/81dc02c3022418cf4ba6c094906a5c84b2b14961/src/bst_plugins_experimental/sources/bazel_source.py",
             ],
             "sha256": "869d43dca03649782fe2afd5938c85e19216b6287b8ad779c4067e44584fb39d"
         }

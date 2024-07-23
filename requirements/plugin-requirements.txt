@@ -1,5 +1,5 @@
 # The dependencies listed here are necessary for specifc plugins, but
-# aren't required for bst-plugins-experimental to be installed.
+# aren't required for buildstream-plugins-community to be installed.
 
 # deb source
 arpy

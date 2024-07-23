@@ -33,7 +33,7 @@ Default Configuration
 ~~~~~~~~~~~~~~~~~~~~~
 
 The tarball_element default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/tar_element.yaml
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/tar_element.yaml
      :language: yaml
 """
 

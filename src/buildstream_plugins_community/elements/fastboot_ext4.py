@@ -23,7 +23,7 @@ A `ScriptElement
 implementation for creating fastboot ext4sparse images
 
 The fastboot default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/fastboot_ext4.yaml
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/fastboot_ext4.yaml
      :language: yaml
 """
 

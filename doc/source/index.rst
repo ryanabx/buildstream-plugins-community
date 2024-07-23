@@ -1,13 +1,13 @@
 .. toctree::
    :maxdepth: 2
 
-bst-plugins-experimental Documentation
-======================================
+buildstream-plugins-community Documentation
+===========================================
 
 This is a collection of plugins to use with Buildstream
 
 To use one of these plugins in your project you need to have installed the
-bst-plugins-experimental package and enabled it in your `project configuration file
+buildstream-plugins-community package and enabled it in your `project configuration file
 <https://buildstream.gitlab.io/buildstream/projectconf.html#plugin-origins-and-versions>`_.
 
 .. toctree::

@@ -2,7 +2,7 @@ import pytest
 
 from buildstream._testing import sourcetests_collection_hook
 
-from bst_plugins_experimental.testutils import register_sources
+from buildstream_plugins_community.testutils import register_sources
 
 
 #################################################

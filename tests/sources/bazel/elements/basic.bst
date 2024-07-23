@@ -5,4 +5,4 @@ sources:
   path: manifests/basic
 - kind: bazel_source
   repo-file: basic
-  ref: 6070532b943394b5e980b4d0a19775e1d3e2317f40af13c031e5d828954ab45c 
+  ref: 47a8524d36d114d358208fc5d3fb2f7087de43e0ffdfabf25deb172f77573f04 

@@ -24,7 +24,7 @@ A `BuildElement <https://docs.buildstream.build/master/buildstream.buildelement.
 implementation for using the qmake build system
 
 The qmake default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/qmake.yaml
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/qmake.yaml
      :language: yaml
 
 See `built-in functionality documentation
