@@ -1,3 +1,18 @@
+===================================
+buildstream-plugins-community 2.0.0
+===================================
+o Plugin collection renamed to buildstream-plugins-community. Some plugins are still considered
+  experimental, but others are being used in production.
+o Using the plugins from a junction origin (the recommended way) now requires BuildStream 2.2.
+o Add gnu source plugin, for tracking GNU projects
+o Fix git_tag plugin with buildstream 2.2
+o gen_cargo_lock source plugin to generate Cargo.lock from Cargo.toml where missing
+o cargo2 source plugin with support for git crates and workspace dependencies
+o bazelize: Exclude files with space in the name
+o bazelize: Fix for libraries which contain a dot in their name
+o git_repo: add timeouts to HTTP git usage
+o Added three source mirror plugins: simple_mirror, gitlab_lfs_mirror and fake_mirror.
+
 ===============================
 bst-plugins-experimental 1.100.1
 ===============================
