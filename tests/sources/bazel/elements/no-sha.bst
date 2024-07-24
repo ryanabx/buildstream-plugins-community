@@ -5,4 +5,4 @@ sources:
   path: manifests/no-sha
 - kind: bazel_source
   repo-file: no-sha
-  ref: 3b0508344391e9fc8cb0fff16a7404b30f04e8a276e18880186fe7a58b747513
+  ref: bd966e4a9995276c505e7140aa24c58aa5cc09081dfafd86a616eca7c2ac55f7 

@@ -1,9 +1,6 @@
-BuildStream Experimental Plugins
+BuildStream Community Plugins
 ********************************
-
-IMPORTANT: This project will be renamed soon to buildstream-plugins-community
-
-A collection of "experimental" plugins for BuildStream 2.0.
+A collection of community-maintained plugins for BuildStream 2
 
 This repo collects plugins which don't provide the strong API guarantees
 required by the
@@ -40,24 +37,24 @@ then you can import it as a
 
 Now, add a
 `junction element <https://docs.buildstream.build/master/elements/junction.html#module-elements.junction>`_
-referencing this repo. Here's an example you could save as ``bst-plugins-experimental.bst``
+referencing this repo. Here's an example you could save as ``buildstream-plugins-community.bst``
 in your elements directory::
 
     kind: junction
 
     sources:
     - kind: git
-      url: https://gitlab.com/BuildStream/bst-plugins-experimental
+      url: https://gitlab.com/BuildStream/buildstream-plugins-community.git
       track: master
 
-You can then run ``bst source track bst-plugins-experimental.bst`` to set the ``ref`` field
+You can then run ``bst source track buildstream-plugins-community.bst`` to set the ``ref`` field
 appropriately.
 
 Finally you can define specific plugins you want to use in ``project.conf``::
 
     plugins:
     - origin: junction
-      junction: bst-plugins-experimental.bst
+      junction: buildstream-plugins-community.bst
       sources:
       - pypi
       elements:
@@ -74,7 +71,7 @@ repo, then declare the plugins as
 BuildStream also supports
 `pip plugins <https://docs.buildstream.build/master/format_project.html#pip-plugins>`_
 which are imported from the host Python environment. While
-`bst-plugins-experimental <https://pypi.org/project/bst-plugins-experimental/>`_
+`buildstream-plugins-community <https://pypi.org/project/buildstream-plugins-community/>`_
 is available on PyPI, the project does not provide any backwards compatibility
 or "semantic versioning" guarantees. Make sure you can control exactly what of
 the package version is used if you consume it via Pip.

@@ -5,4 +5,4 @@ sources:
   path: manifests/multi-url
 - kind: bazel_source
   repo-file: multi-url
-  ref: cdecc72ed0ed58fc579db664f2810f42065a130724358146095908dbb6c3698f
+  ref: dfb8a0be09dda0909095efd0185d71e89e2a3ee26791954e9d4e5d334c2181b8 

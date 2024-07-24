@@ -29,7 +29,7 @@ def generate_project(project_dir, tmpdir):
             "plugins": [
                 {
                     "origin": "pip",
-                    "package-name": "bst-plugins-experimental",
+                    "package-name": "buildstream-plugins-community",
                     "sources": ["deb"],
                 }
             ],

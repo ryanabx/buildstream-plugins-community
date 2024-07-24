@@ -29,7 +29,7 @@ Default Configuration
 ~~~~~~~~~~~~~~~~~~~~~
 
 The dpkg_deploy default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/dpkg_deploy.yaml
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/dpkg_deploy.yaml
      :language: yaml
 
 Public Data

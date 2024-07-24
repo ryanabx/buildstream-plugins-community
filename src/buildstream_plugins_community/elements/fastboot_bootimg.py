@@ -23,7 +23,7 @@ A `ScriptElement
 implementation for creating fastboot boot images
 
 The fastboot default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/fastboot_bootimg.yaml
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/fastboot_bootimg.yaml
      :language: yaml
 """
 

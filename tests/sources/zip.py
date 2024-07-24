@@ -34,7 +34,7 @@ def generate_project_with_zip(project, config):
     config["plugins"] = [
         {
             "origin": "pip",
-            "package-name": "bst-plugins-experimental",
+            "package-name": "buildstream-plugins-community",
             "sources": ["zip"],
         }
     ]

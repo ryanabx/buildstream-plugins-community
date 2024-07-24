@@ -18,13 +18,13 @@
 #        Tristan Van Berkom <tristan.vanberkom@codethink.co.uk>
 
 """
-modulebuild - Perl Module::Build build element
-==============================================
+makemaker - Perl MakeMaker build element
+========================================
 A `BuildElement <https://docs.buildstream.build/master/buildstream.buildelement.html#module-buildstream.buildelement>`_
-implementation for using the Perl Module::Build build system
+implementation for using the Perl ExtUtil::MakeMaker build system
 
-The modulebuild default configuration:
-  .. literalinclude:: ../../../src/bst_plugins_experimental/elements/modulebuild.yaml
+The MakeMaker default configuration:
+  .. literalinclude:: ../../../src/buildstream_plugins_community/elements/makemaker.yaml
      :language: yaml
 
 See `built-in functionality documentation
@@ -35,11 +35,12 @@ details on common configuration options for build elements.
 from buildstream import BuildElement
 
 
-# Element implementation for the 'modulebuild' kind.
-class ModuleBuildElement(BuildElement):
+# Element implementation for the 'makemaker' kind.
+class MakeMakerElement(BuildElement):
+
     BST_MIN_VERSION = "2.0"
 
 
 # Plugin entry point
 def setup():
-    return ModuleBuildElement
+    return MakeMakerElement

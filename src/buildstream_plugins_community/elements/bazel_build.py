@@ -41,7 +41,7 @@ target you wish to build, e.g. `//foo:bar`.
 
 Here is the default configuration for the `bazel` element
 
-.. literalinclude:: ../../../src/bst_plugins_experimental/elements/bazel_build.yaml
+.. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
      :language: yaml
 """
 
