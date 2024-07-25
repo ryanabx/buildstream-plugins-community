@@ -1,5 +1,5 @@
 .PHONY: all install
-hdrext = X.h X.hh X.hpp X.hxx X.inc X.inl X.H X.nonesuch
+hdrext = X.h X.hh X.hpp X.hxx X.inc X.inl X.H X.nonesuch X.apple X.one X.o.one X.pic.a.one
 libs = $(subst X,${base},$(libext))
 hdrs = $(subst X,${base},$(hdrext))
 all: $(libs)
