@@ -100,6 +100,8 @@ from buildstream import Source, SourceFetcher, SourceError
 from buildstream import utils
 
 import dulwich
+from dulwich.client import HTTPUnauthorized
+from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.repo import Repo
 import tomlkit
 
@@ -403,14 +405,17 @@ class CrateGit(SourceFetcher):
         ):
             # TODO: Auth not supported
             client, path = dulwich.client.get_transport_and_path(repo_url)
-            client.fetch(
-                path,
-                repo,
-                determine_wants=lambda refs, depth=None: [
-                    self.commit.encode()
-                ],
-                depth=1,
-            )
+            try:
+                client.fetch(
+                    path,
+                    repo,
+                    determine_wants=lambda refs, depth=None: [
+                        self.commit.encode()
+                    ],
+                    depth=1,
+                )
+            except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as e:
+                raise SourceError(f"failed to fetch: {e}") from e
 
     ########################################################
     #        Helper APIs for the Cargo Source to use       #
