@@ -58,6 +58,7 @@ pyproject = "buildstream_plugins_community.elments.pyproject"
 [project.entry-points."buildstream.plugins.sources"]
 bazel_source = "buildstream_plugins_community.sources.bazel_source"
 cargo2 = "buildstream_plugins_community.sources.cargo2"
+gen_cargo_lock = "buildstream_plugins_community.sources.gen_cargo_lock"
 cpan = "buildstream_plugins_community.sources.cpan"
 deb = "buildstream_plugins_community.sources.deb"
 git_module = "buildstream_plugins_community.sources.git_module"
