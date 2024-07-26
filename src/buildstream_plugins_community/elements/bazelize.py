@@ -249,7 +249,7 @@ class BazelizeElement(Element):
     # pylint: disable=attribute-defined-outside-init
 
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 2.1
+    BST_ARTIFACT_VERSION = 3
 
     BST_STRICT_REBUILD = True
     BST_FORBID_RDEPENDS = True
@@ -309,6 +309,11 @@ class BazelizeElement(Element):
         while directories:
             directory, prefix = directories.pop(0)
             for filename in directory:
+                # Currently, Bazel does not support paths/filenames with
+                # spaces. So, we exclude such paths/filenames from the
+                # manifest.
+                if " " in filename:
+                    continue
                 if directory.isdir(filename):
                     path = posixpath.join(prefix, filename)
                     directories.append(
