@@ -97,7 +97,7 @@ class GenCargoLockSource(Source):
 
         # Encode Cargo.lock into base64
         output = os.path.join(previous_sources_dir, "Cargo.lock")
-        with open(output, "r", encoding="utf-8") as f:
+        with open(output, "rb") as f:
             new_ref = base64.b64encode(f.read()).decode("ascii")
 
         # We store the entirety of Cargo.lock in the ref, simply because
