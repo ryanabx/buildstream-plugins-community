@@ -452,7 +452,7 @@ class CrateGit(SourceFetcher):
         tmp_dir = os.path.join(directory, f"{self.name}-{self.version}-tmp")
 
         try:
-            os.mkdir(tmp_dir)
+            os.makedirs(tmp_dir)
         except FileExistsError as e:
             raise SourceError(
                 f"This project requests crate {self.name} {self.version} from multiple sources, "
@@ -479,8 +479,24 @@ class CrateGit(SourceFetcher):
 
         crates = {}
 
+        # Determine if the package exists directly in manifest.
+        # If a workspace exists, this is called a root package.
+        # <https://doc.rust-lang.org/cargo/reference/workspaces.html#root-package>
+        has_root_package = (
+            root_toml.get("package", {}).get("name") == self.name
+        )
+
+        # Try workspaces first since even if the package is defined in the manifest,
+        # it will be part of a workspace if workspaces are used. In this case,
+        # inheritance also needs to be applied to the root manifest.
         if "workspace" in root_toml:
-            # Find wanted crate inside workspace
+            workspace_members = root_toml["workspace"].get("members", [])
+            if has_root_package:
+                # The root package is always part of the workspace. If it was added
+                # explicitly and we now hit it twice, that's no problem.
+                workspace_members.append(".")
+
+            # Load all package information in workspace to find current crate
             for member in root_toml["workspace"].get("members", []):
                 for crate_toml_path in glob.glob(
                     os.path.join(tmp_dir, member, "Cargo.toml")
@@ -496,21 +512,30 @@ class CrateGit(SourceFetcher):
                             "path": crate_path,
                         }
 
-            crate = crates[self.name]
+            crate = crates.get(self.name)
+            if crate is None:
+                raise SourceError(
+                    f"Crate '{self.name}' neither found in root nor workspace manifests. Root manifest:\n{root_toml}\nMember manifests:{crates}"
+                )
+
             # Apply information inherited from workspace Cargo.toml
             config_inherit_workspace(crate["config"], root_toml["workspace"])
 
             with open(
-                os.path.join(crates[self.name]["path"], "Cargo.toml"),
+                os.path.join(crate["path"], "Cargo.toml"),
                 "w",
                 encoding="utf-8",
             ) as f:
                 tomlkit.dump(crate["config"], f)
 
             shutil.move(crate["path"], crate_target_dir)
-        else:
-            # No workspaces involved, just reploy complete dir as is
+        elif has_root_package:
+            # No workspaces involved, just deploy complete dir as is
             shutil.move(tmp_dir, crate_target_dir)
+        else:
+            raise SourceError(
+                f"Crate '{self.name}' not found in root manifest. No workspaces found. Root manifest:\n{root_toml}"
+            )
 
         # Write .cargo-checksum.json required by cargo vendoring
         with open(
