@@ -84,7 +84,6 @@ class FlatpakRepoElement(ScriptElement):
                         f"{dep.config.get_provenance()}: "
                         "Dependency specified as both a flatpak image and a stack"
                     )
-
                 if flatpak_image_dep:
                     self._layout_flatpak(dep.element, dep.path, flatpak_branch)
                 elif flatpak_stack_dep:
@@ -98,7 +97,12 @@ class FlatpakRepoElement(ScriptElement):
                             is_stack=True,
                         )
                 else:
-                    self.layout_add(dep.element, dep.path, "/")
+                    raise ElementError(
+                        f"{dep.config.get_provenance()}: "
+                        "Dependency specified as neither a flatpak image and a stack"
+                    )
+            else:
+                self.layout_add(dep.element, dep.path, "/")
 
         if not self._flatpaks:
             raise ElementError(
