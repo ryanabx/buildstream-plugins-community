@@ -22,12 +22,21 @@ from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
 from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
+from urllib3 import PoolManager, Timeout
+from urllib3.exceptions import HTTPError
 
 from ._utils import get_netrc_credentials
 
 
 REF_REGEX = re.compile(r"(?:(.*)(?:-(\d+)-g))?([0-9a-f]{40})")
 SPLITTER_REGEX = re.compile(rb"[a-zA-Z]+|[0-9]+")
+
+CONNECTION_ERRORS = (
+    GitProtocolError,
+    HTTPUnauthorized,
+    NotGitRepository,
+    HTTPError,
+)
 
 
 def init_repo(mirror_dir):
@@ -255,7 +264,7 @@ class GitMirror(SourceFetcher):
                     # Fall back to downloading everything
                     if self.sha.encode() not in repo:
                         remote_refs = client.fetch(path, repo)
-            except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as e:
+            except CONNECTION_ERRORS as e:
                 raise SourceError(f"failed to fetch: {e}") from e
             except NotImplementedError as e:
                 self.source.warn(f"not implemented {e}")
@@ -423,7 +432,7 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
 
     try:
         refs = client.get_refs(path)
-    except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as exc:
+    except CONNECTION_ERRORS as exc:
         raise SourceError(f"Failed to track {url}") from exc
 
     matching_refs = get_matching_refs(refs, tracking, exclude)
@@ -466,7 +475,11 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
 
 def get_authenticated_transport_and_path(url):
     credentials = get_netrc_credentials(url)
-    return get_transport_and_path(url, **credentials)
+    timeout = Timeout(connect=30.0, read=10 * 60.0)
+    pool_manager = PoolManager(timeout=timeout)
+    return get_transport_and_path(
+        url, **credentials, pool_manager=pool_manager
+    )
 
 
 def get_full_sha(source, url, short_sha):
