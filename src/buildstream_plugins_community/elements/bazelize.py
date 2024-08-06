@@ -185,8 +185,8 @@ def make_py_library(element, manifest, **extra):
 
 
 # header regex
-HDR_EXT = re.compile(r"h(x{2}|p{2})?|h{2}|H|in(c|l)")
-SRC_EXT = re.compile(r"(pic\.)?(a|l?o)|so(\.\d+)*")
+HDR_EXT = re.compile(r"\.(h(x{2}|p{2})?|h{2}|H|in(c|l))$")
+SRC_EXT = re.compile(r"\.(pic\.(lo|a|o)|a|lo|o|so(\.\d+)*)$")
 
 
 def make_cc_library(element, manifest, includes=None, **extra):
@@ -202,12 +202,10 @@ def make_cc_library(element, manifest, includes=None, **extra):
 
     for item in manifest:
         ext = "".join(Path(item).suffixes)
-        if SRC_EXT.fullmatch(ext, 1) and posixpath.basename(item).startswith(
-            "lib"
-        ):
+        if SRC_EXT.search(ext) and posixpath.basename(item).startswith("lib"):
             # looks like a source
             srcs.add(item)
-        elif HDR_EXT.fullmatch(ext, 1):
+        elif HDR_EXT.search(ext):
             # looks like a header
             hdrs.add(item)
 
