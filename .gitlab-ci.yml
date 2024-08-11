@@ -61,14 +61,14 @@ test-fixed-debian-11:
   - .tox-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-debian:11-${DOCKER_IMAGE_VERSION}
   variables:
-    TOXENV: "py37-bst-fixed"
+    TOXENV: "py39-bst-fixed"
 
 test-fixed-fedora-40:
   extends:
   - .tox-template
   image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:40-${DOCKER_IMAGE_VERSION}
   variables:
-    TOXENV: "py311-bst-fixed"
+    TOXENV: "py312-bst-fixed"
 
 # NOTE: Tests against master are only run against one distribution in
 # order to conserve CI resources.
@@ -77,7 +77,7 @@ test-master-fedora-40:
   extends:
   - .tox-template
   variables:
-    TOXENV: "py311-bst-master"
+    TOXENV: "py312-bst-master"
   allow_failure: true
 
 docs:
