@@ -100,12 +100,10 @@ from buildstream import Source, SourceFetcher, SourceError
 from buildstream import utils
 
 import dulwich
-from dulwich.client import HTTPUnauthorized
-from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.repo import Repo
 import tomlkit
 
-from ._git_utils import verify_version
+from ._git_utils import verify_version, CONNECTION_ERRORS
 
 
 # CrateRegistry()
@@ -414,7 +412,7 @@ class CrateGit(SourceFetcher):
                     ],
                     depth=1,
                 )
-            except (GitProtocolError, HTTPUnauthorized, NotGitRepository) as e:
+            except CONNECTION_ERRORS as e:
                 raise SourceError(f"failed to fetch: {e}") from e
 
     ########################################################
