@@ -1,6 +1,6 @@
 BuildStream Community Plugins
 ********************************
-A collection of community-maintained plugins for BuildStream 2
+A collection of community-maintained plugins for BuildStream 2. You can find the docs `here <https://buildstream.gitlab.io/buildstream-plugins-community/>`_.
 
 This repo collects plugins which don't provide the strong API guarantees
 required by the
