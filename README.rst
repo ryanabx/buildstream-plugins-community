@@ -17,6 +17,7 @@ manually as needed.
 You are recommended to import these plugins into your project using the
 `junction plugins <https://docs.buildstream.build/master/format_project.html#junction-plugins>`_
 feature of BuildStream 2.0 so you can control exactly what Git commit is used.
+Please note that using it this way requires at least BuildStream 2.2.
 This is done in several stages documented below:
 
 Using via a junction

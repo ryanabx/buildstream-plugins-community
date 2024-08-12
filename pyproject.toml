@@ -69,5 +69,10 @@ ostree = "buildstream_plugins_community.sources.ostree"
 zip = "buildstream_plugins_community.sources.zip"
 patch_queue = "buildstream_plugins_community.sources.patch_queue"
 
+[project.entry-points."buildstream.plugins.sourcemirrors"]
+fake_mirror = "buildstream_plugins_community.sourcemirrors.fake_mirror"
+gitlab_lfs_mirror = "buildstream_plugins_community.sourcemirrors.gitlab_lfs_mirror"
+simple_mirror = "buildstream_plugins_community.sourcemirrors.simple_mirror"
+
 [project.entry-points."buildstream.tests.source_plugins"]
 buildstream_plugins_community = "buildstream_plugins_community.testutils"
