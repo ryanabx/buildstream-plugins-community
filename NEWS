@@ -1,4 +1,9 @@
 ===================================
+buildstream-plugins-community 2.0.1
+===================================
+o Fix invalid path in project.conf which was breaking using this project through junctioning.
+
+===================================
 buildstream-plugins-community 2.0.0
 ===================================
 o Plugin collection renamed to buildstream-plugins-community. Some plugins are still considered
