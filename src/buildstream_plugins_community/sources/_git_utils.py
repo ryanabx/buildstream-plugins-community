@@ -12,6 +12,7 @@ import threading
 
 from enum import Enum
 from stat import S_ISDIR, S_ISLNK
+from urllib.parse import urlparse
 
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
@@ -475,6 +476,9 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
 
 def get_authenticated_transport_and_path(url):
     credentials = get_netrc_credentials(url)
+    if urlparse(url).scheme not in ("http", "https"):
+        return get_transport_and_path(url, **credentials)
+
     timeout = Timeout(connect=30.0, read=10 * 60.0)
     pool_manager = PoolManager(timeout=timeout)
     return get_transport_and_path(
