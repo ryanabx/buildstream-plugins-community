@@ -1,4 +1,9 @@
 ===================================
+buildstream-plugins-community 2.0.2
+===================================
+o Fixed bug in git helpers where urllib3 PoolManager was used with non-HTTP URL's
+
+===================================
 buildstream-plugins-community 2.0.1
 ===================================
 o Fix invalid path in project.conf which was breaking using this project through junctioning.
