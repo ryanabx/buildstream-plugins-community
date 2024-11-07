@@ -99,11 +99,14 @@ except ImportError:
 from buildstream import Source, SourceFetcher, SourceError
 from buildstream import utils
 
-import dulwich
 from dulwich.repo import Repo
 import tomlkit
 
-from ._git_utils import verify_version, CONNECTION_ERRORS
+from ._git_utils import (
+    verify_version,
+    get_authenticated_transport_and_path,
+    CONNECTION_ERRORS,
+)
 
 
 # CrateRegistry()
@@ -401,8 +404,7 @@ class CrateGit(SourceFetcher):
         with lock, self._mirror_repo() as repo, self.cargo.timed_activity(
             f"Fetching from {repo_url}"
         ):
-            # TODO: Auth not supported
-            client, path = dulwich.client.get_transport_and_path(repo_url)
+            client, path = get_authenticated_transport_and_path(repo_url)
             try:
                 client.fetch(
                     path,
