@@ -754,9 +754,7 @@ class CargoSource(Source):
         # Needs to be marked here such that it can be used in fetch later.
         for crate in node.get_sequence("ref", []):
             if crate.get_str("kind", "") == "git":
-                self.mark_download_url(
-                    self.mirrored_git_url(crate.get_str("repo")), primary=False
-                )
+                self.mark_download_url(crate.get_str("repo"), primary=False)
 
         self.load_ref(node)
 
@@ -899,8 +897,9 @@ class CargoSource(Source):
         for crate in self.crates:
             crate.stage(vendor_dir)
             if isinstance(crate, CrateGit):
+                translated_url = self.translate_url(crate.repo, primary=False)
                 section = {
-                    "git": crate.repo,
+                    "git": translated_url,
                     "replace-with": "vendored-sources",
                 }
 
@@ -914,7 +913,7 @@ class CargoSource(Source):
                 else:
                     query = ""
 
-                source_id = f"git+{crate.repo}{query}"
+                source_id = f"git+{translated_url}{query}"
 
                 cargo_config["source"][source_id] = section
 
