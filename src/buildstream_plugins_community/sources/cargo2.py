@@ -837,9 +837,10 @@ class CargoSource(Source):
                 ref["commit"] = url_parsed.fragment
 
                 # Remove extra information since it confused URL translation
-                ref["repo"] = url_parsed._replace(
-                    fragment="", query=""
-                ).geturl()
+                repo_url = url_parsed._replace(fragment="", query="").geturl()
+
+                # If there is an applicable mirroring alias, use it
+                ref["repo"] = self.mirrored_git_url(repo_url)
 
                 # Store the query information since cargo checks it with the commit
                 # The query contains branch, tag, or rev
