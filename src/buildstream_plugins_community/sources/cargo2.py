@@ -63,8 +63,8 @@ obtain the crates automatically into %{vendordir}.
    - name: packagename
      version: 1.3.0
 
-   # Specify a directory for the vendored crates (defaults to ./crates)
-   vendor-dir: crates
+   # Specify a directory for the vendored crates (defaults to ./.vendored-crates)
+   vendor-dir: .vendored-crates
 
    # Optionally specify the name of the lock file to use (defaults to Cargo.lock)
    cargo-lock: Cargo.lock
@@ -733,7 +733,7 @@ class CargoSource(Source):
             "url", "https://static.crates.io/crates"
         )
         self.cargo_lock = node.get_str("cargo-lock", "Cargo.lock")
-        self.vendor_dir = node.get_str("vendor-dir", "crates")
+        self.vendor_dir = node.get_str("vendor-dir", ".vendored-crates")
         self.git_mirrors = node.get_mapping("git-mirrors", {})
 
         # If the specified URL is just an alias, require the alias to resolve
