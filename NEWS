@@ -1,4 +1,12 @@
 ===================================
+buildstream-plugins-community 2.0.3
+===================================
+o Support authenticated git deps in cargo2
+o cargo2: Fix usage with mirrors
+o cargo2: change default value of vendor-dir
+o cargo2: Implement get_manifest()
+
+===================================
 buildstream-plugins-community 2.0.2
 ===================================
 o Fixed bug in git helpers where urllib3 PoolManager was used with non-HTTP URL's
