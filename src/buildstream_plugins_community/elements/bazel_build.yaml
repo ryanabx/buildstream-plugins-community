@@ -20,9 +20,16 @@ variables:
 
   distdir: _bst_distdir
 
+  repo_cache: _bst_repository_cache
+
+  # We specify a distdir and a repository cache but either or both of these will
+  # not exist (dependant on which source plugins are used). Bazel will ignore
+  # (with a warning) non-existant distdirs and repository caches so it is safe
+  # to always specify these.
   bazel-build: >-
     %{bazel} build %{target}
     --distdir %{distdir}
+    --repository_cache %{build-root}/%{repo_cache}
     --verbose_failures
     --strip %{strip}
     --compilation_mode %{compilation-mode}
