@@ -40,6 +40,7 @@ buildstream-plugins-community package and enabled it in your `project configurat
    :caption: Contained Sources
 
    sources/bazel_source
+   sources/bazel_file
    sources/cargo2
    sources/cpan
    sources/deb
