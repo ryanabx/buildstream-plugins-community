@@ -114,6 +114,9 @@ class BazelRule:
 
         return None
 
+    def has_files(self):
+        return bool(self.args.get("imports") or self.args.get("srcs") or self.args.get("hdrs"))
+
     def get_rule_statement(self):
         lines = []
         indent = " " * 4
@@ -176,12 +179,9 @@ def make_py_library(element, manifest, **extra):
         if filename.endswith(".py"):
             srcs.add(filename)
 
-    if imports:
-        return BazelRule(
-            "py_library", name, deps, data, imports=imports, srcs=srcs
-        )
-
-    return None
+    return BazelRule(
+        "py_library", name, deps, data, imports=imports, srcs=srcs
+    )
 
 
 # header regex
@@ -209,18 +209,15 @@ def make_cc_library(element, manifest, includes=None, **extra):
             # looks like a header
             hdrs.add(item)
 
-    if srcs or hdrs:
-        return BazelRule(
-            "cc_library",
-            name,
-            deps,
-            data,
-            srcs=srcs,
-            hdrs=hdrs,
-            includes=includes,
-        )
-
-    return None
+    return BazelRule(
+        "cc_library",
+        name,
+        deps,
+        data,
+        srcs=srcs,
+        hdrs=hdrs,
+        includes=includes,
+    )
 
 
 def make_rules(element, manifest):
@@ -241,13 +238,55 @@ def make_rules(element, manifest):
     return rules
 
 
+def filter_empty_targets(targets):
+    """Remove empty targets and unbound dependencies.
+
+    Returns a filtered list of targets
+    """
+
+    bound = {target.name for target in targets}
+
+    targets_without_files = [target for target in targets if not target.has_files()]
+
+    # loop must terminate because  either we remove at least one target from
+    # `bound` or we break. `bound` starts with a finite number of targets
+    # and so there is a limited number of times we can remove targets from
+    # `bound`.
+    while True:
+        removed_pkg = False
+
+        # Only targets without files are candidates for removal.
+        for target in targets_without_files:
+
+            # Ignore targets we have already removed.
+            if target.name not in bound:
+                continue
+
+
+            if not target.has_files() and not set(target.deps).intersection(bound):
+                bound.remove(target.name)
+                removed_pkg = True
+
+        if not removed_pkg:
+            break
+
+    targets = [target for target in targets if target.name in bound]
+
+    for target in targets:
+        target.deps = sorted(set(target.deps).intersection(bound))
+        target.data = sorted(set(target.data).intersection(bound))
+
+    return targets
+
+
+
 class BazelizeElement(Element):
     """Buildstream element plugin kind formatting calls to cc_library rules"""
 
     # pylint: disable=attribute-defined-outside-init
 
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 3
+    BST_ARTIFACT_VERSION = 4
 
     BST_STRICT_REBUILD = True
     BST_FORBID_RDEPENDS = True
@@ -331,16 +370,10 @@ class BazelizeElement(Element):
             manifest = sorted(self.get_manifest(sandbox, dep))
             targets.update(make_rules(dep, manifest))
 
-        # sort by target name
-        targets = sorted(targets, key=lambda x: x.name)
-
-        # remove unbound dependencies
-        bound = {target.name for target in targets}
-        for target in targets:
-            target.deps = sorted(set(target.deps).intersection(bound))
-            target.data = sorted(set(target.data).intersection(bound))
-
-        return targets
+        return sorted(
+            filter_empty_targets(targets),
+            key=lambda x: x.name,
+        )
 
     def assemble(self, sandbox: "Sandbox") -> str:
         # format the visibility
