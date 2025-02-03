@@ -93,9 +93,7 @@ class ExtractIntegrationElement(Element):
                 bstdata = dependency.get_public_data("bst")
                 if bstdata is not None:
                     if "integration-commands" in bstdata:
-                        commands = dependency.node_subst_sequence_vars(
-                            bstdata.get_sequence("integration-commands")
-                        )
+                        commands = bstdata.get_str_list("integration-commands")
 
                         f.write(
                             "# integration commands from {}\n".format(
