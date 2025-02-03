@@ -26,6 +26,8 @@ variables:
   SAST_GOSEC_LEVEL: 2
   CI_PROJECT_REPOSITORY_LANGUAGES: "python"
 
+  FF_TIMESTAMPS: 1
+
   # Our own variables
   # Version of the docker images we should use for all the images.
   # This is taken from buildstream/buildstream-docker-images and is updated
