@@ -49,7 +49,7 @@ def test_collect_integration(cli, datafiles):
         "set -e\n",
         "\n",
         "# integration commands from collect_integration/dep1.bst\n",
-        "foo\n",
+        "foo 1\n",
         "\n",
         "bar\n",
         "\n",
