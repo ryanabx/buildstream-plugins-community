@@ -107,6 +107,7 @@ from ._git_utils import (
     get_authenticated_transport_and_path,
     CONNECTION_ERRORS,
 )
+from ._utils import add_alias
 
 
 # CrateRegistry()
@@ -362,6 +363,16 @@ class CrateRegistry(SourceFetcher):
     def _get_mirror_file(self, sha=None):
         return os.path.join(self._get_mirror_dir(), sha or self.sha)
 
+    def export_manifest(self):
+        url, _ = self._get_url()
+        manifest = {
+            "type": "archive",
+            "url": url,
+            "sha256": self.sha,
+        }
+        add_alias(manifest, self.cargo.url)
+        return manifest
+
 
 # Locks on repositories for write access
 REPO_LOCKS = {}  # type: dict[str, threading.Lock]
@@ -615,6 +626,16 @@ class CrateGit(SourceFetcher):
         except FileExistsError:
             return Repo(self._get_mirror_dir(), bare=True)
 
+    def export_manifest(self):
+        url, _ = self._get_url()
+        manifest = {
+            "type": "git",
+            "url": url,
+            "commit": self.commit,
+        }
+        add_alias(manifest, self.repo_mirrored)
+        return manifest
+
 
 # config_inherit_workspace()
 #
@@ -719,6 +740,7 @@ def inherit_deps(deps, workspace_deps):
 
 class CargoSource(Source):
     BST_MIN_VERSION = "2.0"
+    BST_EXPORT_MANIFEST = True
 
     # We need the Cargo.lock file to construct our ref at track time
     BST_REQUIRES_PREVIOUS_SOURCES_TRACK = True
@@ -1014,6 +1036,11 @@ class CargoSource(Source):
                 )
 
         return crates
+
+    def export_manifest(self):
+        return [
+            crate.export_manifest() for crate in self.get_source_fetchers()
+        ]
 
 
 def setup():
