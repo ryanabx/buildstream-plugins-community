@@ -119,7 +119,7 @@ from buildstream import Element, Node, ElementError
 
 class CollectManifestElement(Element):
     BST_MIN_VERSION = "2.0"
-    BST_ARTIFACT_VERSION = 1
+    BST_ARTIFACT_VERSION = 2
 
     def configure(self, node):
         if "path" in node:
@@ -274,14 +274,24 @@ class VersionMatcher:
         for source in sources:
             export_manifest = getattr(source, "BST_EXPORT_MANIFEST", False)
             if export_manifest:
-                manifest = source.export_manifest()
+                manifests = source.export_manifest()
                 version = None
-                if manifest["type"] == "git":
-                    version = self._parse_version(manifest["commit"])
-                elif manifest["type"] == "archive":
-                    version = self._parse_version(
-                        posixpath.basename(manifest["url"])
+                if isinstance(manifests, dict):
+                    manifests = [manifests]
+                elif not isinstance(manifests, list):
+                    raise ElementError(
+                        f"Invalid manifest for source {source} of type {type(manifests)}"
                     )
+                for manifest in manifests:
+                    if manifest["type"] == "git":
+                        version = self._parse_version(manifest["commit"])
+                    elif manifest["type"] == "archive":
+                        version = self._parse_version(
+                            posixpath.basename(manifest["url"])
+                        )
+                    if version is not None:
+                        break
+
                 if version is None:
                     continue
                 return version
@@ -311,7 +321,14 @@ def get_source_locations(sources):
         export_manifest = getattr(source, "BST_EXPORT_MANIFEST", False)
         if export_manifest:
             manifest = source.export_manifest()
-            source_locations.append(manifest)
+            if isinstance(manifest, dict):
+                source_locations.append(manifest)
+            elif isinstance(manifest, list):
+                source_locations.extend(manifest)
+            else:
+                raise ElementError(
+                    f"Invalid manifest for source {source} of type {type(manifest)}"
+                )
             continue
         if source.get_kind() in ["git"]:
             url = source.translate_url(
