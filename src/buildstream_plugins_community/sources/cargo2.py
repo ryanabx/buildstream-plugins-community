@@ -627,7 +627,7 @@ class CrateGit(SourceFetcher):
             return Repo(self._get_mirror_dir(), bare=True)
 
     def export_manifest(self):
-        url, _ = self._get_url()
+        url = self._get_url()
         manifest = {
             "type": "git",
             "url": url,
