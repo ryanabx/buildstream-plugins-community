@@ -1,4 +1,10 @@
 ===================================
+buildstream-plugins-community 2.0.4
+===================================
+o cargo2: fix export_manifest for git crates
+o collect_manifest: support plugins that return a list
+
+===================================
 buildstream-plugins-community 2.0.3
 ===================================
 o Support authenticated git deps in cargo2
