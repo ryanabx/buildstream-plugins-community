@@ -19,8 +19,6 @@
 #         Valentin David <valentin.david@codethink.co.uk>
 #         Abderrahim Kitouni <akitouni@gnome.org>
 
-import codecs
-import gzip
 import os
 
 import requests
@@ -28,9 +26,9 @@ from buildstream import Source, SourceError, utils
 
 from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url, add_alias
 
-PKG_INDEX = "modules/02packages.details.txt.gz"
-BY_AUTHOR = "authors/id/"
-UTF_CODEC = codecs.lookup("utf-8")
+RELEASE_API = "https://fastapi.metacpan.org/v1/release/{}"
+MODULE_API = "https://fastapi.metacpan.org/v1/module/{}"
+METACPAN = "https://cpan.metacpan.org/"
 
 
 class CpanSource(Source):
@@ -48,7 +46,7 @@ class CpanSource(Source):
             self.get_mirror_directory(), utils.url_directory_name(self.name)
         )
 
-        self.orig_index = node.get_str("index", "https://cpan.metacpan.org/")
+        self.orig_index = node.get_str("index", METACPAN)
         self.index = self.translate_url(self.orig_index)
 
         self.load_ref(node)
@@ -80,38 +78,44 @@ class CpanSource(Source):
         node["sha256sum"] = self.sha256sum = ref["sha256sum"]
 
     def track(self):
-        found = None
-        response = requests.get(
-            f"{self.index}{PKG_INDEX}", stream=True, timeout=60
-        )
-        with gzip.GzipFile(fileobj=response.raw) as data:
-            listing = UTF_CODEC.streamreader(data)
-            while True:
-                line = listing.readline()
-                if not line:
-                    break
-                line = line.rstrip("\r\n")
-                if len(line) == 0:
-                    break
-            while True:
-                line = listing.readline()
-                if not line:
-                    break
-                line = line.rstrip("\r\n")
-                package, _, url = line.split()
-                if package == self.name:
-                    found = url
-                    break
-        if not found:
+        url = RELEASE_API.format(self.name.replace("::", "-"))
+        resp = requests.get(url, timeout=10)
+        if response.status_code == 404:
+            # The name given isn't the main module of the distribution,
+            # let's try to get the distribution name
+            mod_url = MODULE_API.format(self.name)
+            resp = requests.get(mod_url, timeout=10)
+            if not resp.ok:
+                raise SourceError(
+                    f"{self}: {mod_url} returned HTTP Error {resp.status_code}: {resp.reason}"
+                )
+
+            payload = resp.json()
+            release_name = payload["distribution"]
+
+            url = RELEASE_API.format(release_name)
+            resp = requests.get(url, timeout=10)
+
+        if not resp.ok:
             raise SourceError(
-                f'{self}: "{self.name}" not found in {self.index}'
+                f"{self}: {mod_url} returned HTTP Error {resp.status_code}: {resp.reason}"
             )
 
-        self.suffix = BY_AUTHOR + found
+        payload = resp.json()
+
+        download_url = payload["download_url"]
+        assert download_url.startswith(METACPAN)
+        self.suffix = download_url[len(METACPAN) :]
+
+        self.sha256sum = payload["checksum_sha256"]
+
         self.fetcher = HTTPFetcher(
-            self, self.mirror_directory, self.orig_index, self.suffix
+            self,
+            self.mirror_directory,
+            self.orig_index,
+            self.suffix,
+            self.sha256sum,
         )
-        self.sha256sum = self.fetcher.fetch()
 
         return self.get_ref()
 
