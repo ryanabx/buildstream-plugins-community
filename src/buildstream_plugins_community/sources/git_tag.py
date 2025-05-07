@@ -120,6 +120,15 @@ git-tag - extension of BuildStream git plugin to track latest tag
    # Fetch a full clone instead of a shallow clone.
    full-clone: False
 
+   # Modify the default version guessing pattern
+   #
+   version-guess-pattern: \'(\\d+)\\.(\\d+)(?:\\.(\\d+))?\'
+
+   # Override the version guessing with an explicit version
+   #
+   version: 5.9
+
+
 **Configurable Warnings:**
 
 This plugin provides the following `configurable warnings
@@ -127,6 +136,28 @@ This plugin provides the following `configurable warnings
 
 - ``git:unused-lfs`` - There are files with Git LFS attributes but 'use-lfs' is not explicitly set.
 
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The git_tag source reports the full URL of the git repository as the *url*.
+
+Further, the git_tag source reports the `SourceInfoMedium.GIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.GIT>`_
+*medium* and the `SourceVersionType.COMMIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.COMMIT>`_
+*version_type*, for which it reports the commit sha as the *version*.
+
+If the ref is found to be in ``git-describe`` format, an attempt to guess the version based on the
+git tag portion of the ref will be made for the reporting of the *guess_version*. Control over how
+the guess is made or overridden is controlled based on the ``version-guess-pattern`` and ``version``
+configuration attributes described above.
+
+In order to understand how the ``version-guess-pattern`` works, please refer to the documentation
+for `utils.guess_version() <https://docs.buildstream.build/master/buildstream.source.html#buildstream.utils.guess_version>`_
+
+In the case that a git describe string represents a commit that is beyond the tag portion
+of the git describe reference (i.e. the version is not exact), then the number of commits
+found beyond the tag will be reported in the ``commit-offset`` field of the *extra_data*.
 """
 
 import os
@@ -140,6 +171,18 @@ from configparser import RawConfigParser
 from buildstream import Source, SourceError, SourceFetcher
 from buildstream import utils
 
+from ._utils import VersionGuesser
+from ._git_utils import REF_REGEX
+
+#
+# Soft import of buildstream symbols only available in newer versions
+#
+try:
+    from buildstream import SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
+
+
 GIT_MODULES = ".gitmodules"
 GIT_ATTRIBUTES = ".gitattributes"
 
@@ -152,7 +195,15 @@ WARN_UNUSED_GITLFS = "unused-lfs"
 #
 class GitTagMirror(SourceFetcher):
     def __init__(
-        self, source, path, url, ref, *, primary=False, full_clone=False
+        self,
+        source,
+        path,
+        url,
+        ref,
+        *,
+        primary=False,
+        full_clone=False,
+        guesser=None
     ):
 
         super().__init__()
@@ -167,6 +218,7 @@ class GitTagMirror(SourceFetcher):
         self.mark_download_url(url)
         self.full_clone = full_clone
         self.set_ref(ref)
+        self.guesser = guesser
 
     def set_ref(self, ref):
         self.ref = ref
@@ -686,6 +738,28 @@ class GitTagMirror(SourceFetcher):
             cwd=fullpath,
         )
 
+    def get_source_info(self):
+        url = self.source.translate_url(self.url)
+        tag, commits, sha = REF_REGEX.match(self.ref).groups()
+        version_guess = None
+        extra_data = None
+
+        # Guess the version based on the tag portion of the ref
+        if self.guesser:
+            version_guess = self.guesser.guess_version(tag)
+
+        if commits:
+            extra_data = {"commit-offset": commits}
+
+        return self.source.create_source_info(
+            url,
+            SourceInfoMedium.GIT,
+            SourceVersionType.COMMIT,
+            sha,
+            version_guess=version_guess,
+            extra_data=extra_data,
+        )
+
 
 class AbstractGitTagSource(Source):
     # pylint: disable=attribute-defined-outside-init
@@ -700,6 +774,8 @@ class AbstractGitTagSource(Source):
             "ref",
             "full-clone",
             "use-lfs",
+            "version",
+            "version-guess-pattern",
         ]
         config_keys.extend(self.get_extra_config_keys())
         config_keys.extend(Source.COMMON_CONFIG_KEYS)
@@ -712,6 +788,9 @@ class AbstractGitTagSource(Source):
             self.use_lfs = node.get_bool("use-lfs", False)
         else:
             self.use_lfs = None
+
+        self.guesser = VersionGuesser()
+        self.guesser.configure(node)
 
         self.extra_configure(node)
 
@@ -743,7 +822,7 @@ class AbstractGitTagSource(Source):
         if self.use_lfs:
             key.append("use-lfs")
 
-        return key
+        return self.guesser.augment_unique_key(key)
 
     def get_extra_unique_key(self):
         return []
@@ -825,6 +904,7 @@ class GitTagSource(AbstractGitTagSource):
             ref,
             primary=True,
             full_clone=self.full_clone,
+            guesser=self.guesser,
         )
         self.tracking = node.get_str("track", None)
         # FIXME: check if get_sequence would not be better
@@ -981,7 +1061,9 @@ class GitTagSource(AbstractGitTagSource):
             if ref is not None:
                 if url.startswith("./") or url.startswith("../"):
                     url = urljoin("{}/".format(self.mirror.url), url)
-                mirror = GitTagMirror(self, path, url, ref)
+                mirror = GitTagMirror(
+                    self, path, url, ref, guesser=self.guesser
+                )
                 submodules.append(mirror)
 
         self.submodules = submodules
