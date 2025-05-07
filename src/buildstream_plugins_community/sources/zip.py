@@ -47,14 +47,24 @@ zip - stage files from zip archives
    # to an empty string.
    base-dir: '*'
 
-See `built-in functionality doumentation
-<https://docs.buildstream.build/master/buildstream.source.html#core-source-builtins>`_ for
-details on common configuration options for sources.
+See `built-in base class functionality doumentation
+<https://docs.buildstream.build/master/buildstream.source.html#core-source-builtins>`_
+and `built-in downloadable file source functionality doumentation
+<https://docs.buildstream.build/master/buildstream.downloadablefilesource.html#core-downloadable-source-builtins>`_
+for details on common configuration options applicable to this source.
 
 .. attention::
 
    File permissions are not preserved. All extracted directories have
    permissions 0755 and all extracted files have permissions 0644.
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The zip source does not override any of the DownloadableFileSource reporting functionality and
+as such, behaves as described in the `default reporting of SourceInfo
+<https://docs.buildstream.build/master/buildstream.downloadablefilesource.html#core-downloadable-source-info>`_
+documentation.
 """
 
 import os
