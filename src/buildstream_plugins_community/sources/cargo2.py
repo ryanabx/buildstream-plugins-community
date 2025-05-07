@@ -69,10 +69,42 @@ obtain the crates automatically into %{vendordir}.
    # Optionally specify the name of the lock file to use (defaults to Cargo.lock)
    cargo-lock: Cargo.lock
 
-
 See `built-in functionality doumentation
 <https://docs.buildstream.build/master/buildstream.source.html#core-source-builtins>`_ for
 details on common configuration options for sources.
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The cargo2 source reports different SourceInfo depending on the dependency types.
+
+For any crate dependency type, the versions extracted from the Cargo.lock at tracking
+time are used to report the *guess_version*.
+
+
+Regular dependencies
+''''''''''''''''''''
+For crates downloaded from the registry, the URL of the crate is reported as the *url*.
+
+Further, the cargo2 source in this case reports the `SourceInfoMedium.REMOTE_FILE
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.REMOTE_FILE>`_
+*medium* and the `SourceVersionType.SHA256
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.SHA256>`_
+*version_type*, for which it reports the sha256 checksum of the remote file content as the *version*.
+
+
+Dependencies via git
+''''''''''''''''''''
+For crates downloaded from git, the URL of the git repository is reported as the *url*.
+
+Further, the cargo2 source in this case reports the `SourceInfoMedium.GIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.GIT>`_
+*medium* and the `SourceVersionType.COMMIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.COMMIT>`_
+*version_type*, for which it reports the git sha in the git repository as the *version*.
+
+Additionally, the cargo2 source in this case reports the name of the crate to be
+obtained from the git repository through the ``crate-name`` key of the *extra_data*.
 """
 
 import contextlib
@@ -98,6 +130,14 @@ except ImportError:
 
 from buildstream import Source, SourceFetcher, SourceError
 from buildstream import utils
+
+#
+# Soft import of buildstream symbols only available in newer versions
+#
+try:
+    from buildstream import SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
 
 from dulwich.repo import Repo
 import tomlkit
@@ -157,6 +197,16 @@ class CrateRegistry(SourceFetcher):
                         crate_url, sha256, self.sha
                     )
                 )
+
+    def get_source_info(self):
+        url, _ = self._get_url()
+        return self.cargo.create_source_info(
+            url,
+            SourceInfoMedium.REMOTE_FILE,
+            SourceVersionType.SHA256,
+            self.sha,
+            version_guess=self.version,
+        )
 
     ########################################################
     #        Helper APIs for the Cargo Source to use       #
@@ -427,6 +477,23 @@ class CrateGit(SourceFetcher):
                 )
             except CONNECTION_ERRORS as e:
                 raise SourceError(f"failed to fetch: {e}") from e
+
+    # get_source_info()
+    #
+    # Gets the SourceInfo object for this crate
+    #
+    # Returns: The SourceInfo object
+    #
+    def get_source_info(self):
+        url = self._get_url()
+        return self.cargo.create_source_info(
+            url,
+            SourceInfoMedium.GIT,
+            SourceVersionType.COMMIT,
+            self.commit,
+            version_guess=self.version,
+            extra_data={"crate-name": self.name},
+        )
 
     ########################################################
     #        Helper APIs for the Cargo Source to use       #
