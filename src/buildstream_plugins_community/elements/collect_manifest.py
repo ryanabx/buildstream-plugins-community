@@ -191,34 +191,25 @@ class CollectManifestElement(Element):
         yield dep
 
     def assemble(self, sandbox):
-        manifest = {
-            "//NOTE": (
-                "This is a generated manifest from buildstream files "
-                "and not usable by flatpak-builder"
-            ),
-            "modules": [],
-        }
-
         visited = set()
+        modules = []
         for top_dep in self.dependencies(recurse=False):
             for dep in self.get_dependencies(top_dep, visited):
                 import_manifest = dep.get_public_data("cpe-manifest")
 
                 if import_manifest:
                     import_manifest = import_manifest.strip_node_info()
-                    manifest["modules"].extend(import_manifest["modules"])
+                    modules.extend(import_manifest["modules"])
                 else:
-                    cpe = self.extract_cpe(dep)
-                    sources = self.extract_sources(dep)
+                    modules.append(self.generate_manifest(dep))
 
-                    if cpe:
-                        manifest["modules"].append(
-                            {
-                                "name": dep.name,
-                                "x-cpe": cpe,
-                                "sources": sources,
-                            }
-                        )
+        manifest = {
+            "//NOTE": (
+                "This is a generated manifest from buildstream files "
+                "and not usable by flatpak-builder"
+            ),
+            "modules": modules,
+        }
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
@@ -241,7 +232,18 @@ class CollectManifestElement(Element):
 
         manifest_node = Node.from_dict(dict(manifest))
         self.set_public_data("cpe-manifest", manifest_node)
+
         return os.path.sep
+
+    def generate_manifest(self, dep):
+        cpe = self.extract_cpe(dep)
+        sources = self.extract_sources(dep)
+
+        return {
+            "name": dep.name,
+            "x-cpe": cpe,
+            "sources": sources,
+        }
 
 
 class VersionMatcher:
