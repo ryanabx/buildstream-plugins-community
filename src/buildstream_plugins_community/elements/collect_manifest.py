@@ -239,10 +239,21 @@ class CollectManifestElement(Element):
             for module in modules:
                 packages.extend(self.generate_spdx(module))
 
+            relationships = []
+            for package in packages:
+                relationships.append(
+                    {
+                        "spdxElementId": "SPDXRef-DOCUMENT",
+                        "relationshipType": "DESCRIBES",
+                        "relatedSpdxElement": package["SPDXID"],
+                    }
+                )
+
             spdx = {
                 "SPDXID": "SPDXRef-DOCUMENT",
                 "spdxVersion": "SPDX-2.3",
                 "packages": packages,
+                "relationships": relationships,
             }
 
             if self.spdx_creators:
