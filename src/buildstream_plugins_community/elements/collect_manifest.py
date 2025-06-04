@@ -117,6 +117,12 @@ import posixpath
 from enum import Enum
 
 from buildstream import Element, Node, ElementError
+from buildstream.utils import get_bst_version
+
+try:
+    from buildstream import SourceInfo, SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
 
 
 class CollectManifestElement(Element):
@@ -138,6 +144,13 @@ class CollectManifestElement(Element):
         self.spdx_doc_namespace = spdx_info.get_str("doc-namespace", None)
         self.spdx_name = spdx_info.get_str("name", None)
 
+        self.source_provenance = node.get_bool("use-source-provenance", True)
+
+        if self.source_provenance and get_bst_version() < (2, 5):
+            raise ElementError(
+                "Source provenance API is only available with buildstream 2.5 or later."
+            )
+
     def preflight(self):
         pass
 
@@ -152,6 +165,9 @@ class CollectManifestElement(Element):
                 self.spdx_doc_namespace,
                 self.spdx_name,
             )
+
+        if self.source_provenance:
+            key["source_provenance"] = True
 
         return key
 
@@ -196,12 +212,20 @@ class CollectManifestElement(Element):
     def extract_sources(self, dep):
         sources = list(dep.sources())
 
+        source_infos = []
         source_locations = []
 
-        if sources:
-            source_locations = get_source_locations(sources)
+        if self.source_provenance:
+            for source in sources:
+                infos = source.collect_source_info()
+                if infos is not None:
+                    source_infos.extend(infos)
+            source_locations = convert_source_locations(self, source_infos)
+        else:
+            infos = get_source_locations(sources)
+            source_locations.extend(infos)
 
-        return source_locations
+        return source_infos, source_locations
 
     def get_dependencies(self, dep, visited):
         if dep in visited:
@@ -215,15 +239,56 @@ class CollectManifestElement(Element):
         visited = set()
         # Old style manifests. They are always generated to be put in public data
         modules = []
+        # New style manifest. They are only available with bst 2.5, and can be
+        # disabled in the configuration to keep compatibility with old bst
+        element_infos = []
+
         for top_dep in self.dependencies(recurse=False):
             for dep in self.get_dependencies(top_dep, visited):
                 import_manifest = dep.get_public_data("cpe-manifest")
+                import_infos = dep.get_public_data("source-info-manifest")
 
                 if import_manifest:
                     import_manifest = import_manifest.strip_node_info()
                     modules.extend(import_manifest["modules"])
+
+                    manifest_len = len(import_manifest["modules"])
+
+                    if self.source_provenance:
+                        if import_infos:
+                            import_infos = import_infos.strip_node_info()
+
+                            assert (
+                                len(import_infos["element-infos"])
+                                == manifest_len
+                            )
+                            element_infos.extend(import_infos["element-infos"])
+                        else:
+                            self.warn(
+                                f'Dependency "{dep.name}" from project "{dep.project_name}"'
+                                " doesn't use the source provenance API",
+                                warning_token="legacy-manifest",
+                            )
+                            element_infos.extend([None] * manifest_len)
                 else:
-                    modules.append(self.generate_manifest(dep))
+                    cpe = self.extract_cpe(dep)
+                    infos, sources = self.extract_sources(dep)
+
+                    modules.append(
+                        {
+                            "name": dep.name,
+                            "x-cpe": cpe,
+                            "sources": sources,
+                        }
+                    )
+                    if self.source_provenance:
+                        element_infos.append(
+                            {
+                                "name": dep.normal_name,
+                                "project-name": dep.project_name,
+                                "source-infos": infos,
+                            }
+                        )
 
         manifest = {
             "//NOTE": (
@@ -235,6 +300,20 @@ class CollectManifestElement(Element):
 
         manifest_node = Node.from_dict(dict(manifest))
         self.set_public_data("cpe-manifest", manifest_node)
+
+        # Serialize source provenance info to put into public data
+        if self.source_provenance:
+            for elem_info in element_infos:
+                source_infos = elem_info["source-infos"]
+                if any(isinstance(info, SourceInfo) for info in source_infos):
+                    elem_info["source-infos"] = [
+                        info.serialize() for info in source_infos
+                    ]
+
+            self.set_public_data(
+                "source-info-manifest",
+                Node.from_dict({"element-infos": element_infos}),
+            )
 
         # Generate SPDX by converting the above manifest
         # Only if requested as an output
@@ -294,16 +373,6 @@ class CollectManifestElement(Element):
                 json.dump(output, o, indent=2)
 
         return os.path.sep
-
-    def generate_manifest(self, dep):
-        cpe = self.extract_cpe(dep)
-        sources = self.extract_sources(dep)
-
-        return {
-            "name": dep.name,
-            "x-cpe": cpe,
-            "sources": sources,
-        }
 
     def generate_spdx(self, manifest):
         packages = []
@@ -446,6 +515,59 @@ def get_source_locations(sources):
             source_locations.append(
                 {"type": "archive", "url": source.url, "sha256": source.ref}
             )
+
+    return source_locations
+
+
+def convert_source_locations(element, source_infos):
+    """
+    Returns a list of source information formatted in the same format as
+    ``get_source_locations()`` above. For compatibility with older versions of the plugin.
+
+    :source_infos A list of BuildStream SourceInfos
+    """
+    source_locations = []
+    for source_info in source_infos:
+        if source_info.medium == SourceInfoMedium.GIT:
+            assert source_info.version_type == SourceVersionType.COMMIT
+            if (
+                source_info.extra_data
+                and "tag-name" in source_info.extra_data
+                and "commit-offset" in source_info.extra_data
+            ):
+                commit = "{}-{}-g{}".format(
+                    source_info.extra_data["tag-name"],
+                    source_info.extra_data["commit-offset"],
+                    source_info.version,
+                )
+            else:
+                commit = source_info.version
+
+            source_location = {
+                "type": "git",
+                "url": source_info.url,
+                "commit": commit,
+            }
+        elif source_info.medium == SourceInfoMedium.LOCAL:
+            if source_info.kind in ("patch", "patch_queue"):
+                source_location = {"type": "patch", "path": source_info.url}
+            else:
+                source_location = {"type": "dir", "path": source_info.url}
+        elif source_info.medium == SourceInfoMedium.WORKSPACE:
+            source_location = {"type": "workspace"}
+        elif source_info.medium == SourceInfoMedium.REMOTE_FILE:
+            assert source_info.version_type == SourceVersionType.SHA256
+            source_location = {
+                "type": "archive",
+                "url": source_info.url,
+                "sha256": source_info.version,
+            }
+        else:
+            raise ElementError(
+                f"Unsupported source info medium {source_info.medium}"
+            )
+
+        source_locations.append(source_location)
 
     return source_locations
 
