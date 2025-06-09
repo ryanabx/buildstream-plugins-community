@@ -114,6 +114,8 @@ import re
 import json
 import posixpath
 
+from enum import Enum
+
 from buildstream import Element, Node, ElementError
 
 
@@ -122,16 +124,31 @@ class CollectManifestElement(Element):
     BST_ARTIFACT_VERSION = 2
 
     def configure(self, node):
-        if "path" in node:
-            self.path = self.node_subst_vars(node.get_scalar("path"))
-        else:
-            self.path = None
+        self.path = node.get_str("path", None)
+        self.output_type = node.get_enum(
+            "output-type", OutputType, OutputType.MANIFEST
+        )
+
+        spdx_info = node.get_mapping("spdx-info", {})
+        spdx_info.validate_keys(["creators", "doc-namespace", "project-name"])
+        self.spdx_creators = spdx_info.get_str_list("creators", None)
+        self.spdx_doc_namespace = spdx_info.get_str("doc-namespace", None)
+        self.spdx_project_name = spdx_info.get_str("project-name", None)
 
     def preflight(self):
         pass
 
     def get_unique_key(self):
         key = {"path": self.path}
+
+        if self.output_type == OutputType.SPDX:
+            key["output_type"] = self.output_type.value
+            key["spdx_info"] = (
+                self.spdx_creators,
+                self.spdx_doc_namespace,
+                self.spdx_project_name,
+            )
+
         return key
 
     def configure_sandbox(self, sandbox):
@@ -191,34 +208,51 @@ class CollectManifestElement(Element):
         yield dep
 
     def assemble(self, sandbox):
-        manifest = {
-            "//NOTE": (
-                "This is a generated manifest from buildstream files "
-                "and not usable by flatpak-builder"
-            ),
-            "modules": [],
-        }
-
         visited = set()
+        # Old style manifests. They are always generated to be put in public data
+        modules = []
         for top_dep in self.dependencies(recurse=False):
             for dep in self.get_dependencies(top_dep, visited):
                 import_manifest = dep.get_public_data("cpe-manifest")
 
                 if import_manifest:
                     import_manifest = import_manifest.strip_node_info()
-                    manifest["modules"].extend(import_manifest["modules"])
+                    modules.extend(import_manifest["modules"])
                 else:
-                    cpe = self.extract_cpe(dep)
-                    sources = self.extract_sources(dep)
+                    modules.append(self.generate_manifest(dep))
 
-                    if cpe:
-                        manifest["modules"].append(
-                            {
-                                "name": dep.name,
-                                "x-cpe": cpe,
-                                "sources": sources,
-                            }
-                        )
+        manifest = {
+            "//NOTE": (
+                "This is a generated manifest from buildstream files "
+                "and not usable by flatpak-builder"
+            ),
+            "modules": modules,
+        }
+
+        manifest_node = Node.from_dict(dict(manifest))
+        self.set_public_data("cpe-manifest", manifest_node)
+
+        # Generate SPDX by converting the above manifest
+        # Only if requested as an output
+        if self.path and self.output_type == OutputType.SPDX:
+            packages = []
+            for module in modules:
+                packages.extend(self.generate_spdx(module))
+
+            spdx = {
+                "SPDXID": "SPDXRef-DOCUMENT",
+                "spdxVersion": "SPDX-2.3",
+                "packages": packages,
+            }
+
+            if self.spdx_creators:
+                spdx["creationInfo"] = {"creators": self.spdx_creators}
+
+            if self.spdx_doc_namespace:
+                spdx["documentNamespace"] = self.spdx_doc_namespace
+
+            if self.spdx_project_name:
+                spdx["name"] = self.spdx_project_name
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
@@ -227,6 +261,7 @@ class CollectManifestElement(Element):
             vdir = basedir.open_directory(
                 dirname.lstrip(os.path.sep), create=True
             )
+
             if vdir.exists(filename):
                 if filename[-1].isdigit():
                     version = int(filename[-1]) + 1
@@ -236,12 +271,55 @@ class CollectManifestElement(Element):
                 else:
                     filename = filename + "-1"
 
+            output = spdx if self.output_type == OutputType.SPDX else manifest
             with vdir.open_file(filename, mode="w") as o:
-                json.dump(manifest, o, indent=2)
+                json.dump(output, o, indent=2)
 
-        manifest_node = Node.from_dict(dict(manifest))
-        self.set_public_data("cpe-manifest", manifest_node)
         return os.path.sep
+
+    def generate_manifest(self, dep):
+        cpe = self.extract_cpe(dep)
+        sources = self.extract_sources(dep)
+
+        return {
+            "name": dep.name,
+            "x-cpe": cpe,
+            "sources": sources,
+        }
+
+    def generate_spdx(self, manifest):
+        packages = []
+
+        name = manifest["name"]
+        cpe = manifest["x-cpe"]
+        sources = manifest["sources"]
+
+        for idx, source in enumerate(sources):
+            package = {
+                "SPDXID": f"SPDXRef-{name.replace('/', '-')}-{idx}",
+                "comment": f"Product: {cpe['product']}",
+                "filesAnalyzed": False,
+                "name": name,
+            }
+
+            if "url" in source:
+                # FIXME: Make `downloadLocation` use SPDX URL format for packages.
+                package["downloadLocation"] = source["url"]
+
+            if "version" in cpe:
+                package["versionInfo"] = cpe["version"]
+
+            if "type" in source:
+                package["sourceInfo"] = source["type"]
+
+            packages.append(package)
+
+        return packages
+
+
+class OutputType(Enum):
+    MANIFEST = "manifest"
+    SPDX = "spdx"
 
 
 class VersionMatcher:
