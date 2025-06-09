@@ -33,6 +33,15 @@ git_repo - plugin for git repo handling
    # given, ref follows output of `git describe`. Regardless of format,
    # `git describe` and `git log -1` are expected to work in the sandbox.
    ref-format: git-describe
+
+   # Override the refspecs that land in manifest. This is useful if you
+   # have multiple supported branches with same element and want to use
+   # bst-to-lorry only from one branch or if you use git-describe when
+   # tracking a branch. If manifest-refspecs is not defined and track is
+   # set, refspecs for manifest are heuristically calculated based on
+   # track.
+   manifest-refspecs: []
+
 """
 
 from buildstream import Source, SourceError
@@ -52,7 +61,14 @@ class GitSource(Source):
     BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
-        CONFIG_KEYS = ["ref", "url", "track", "exclude", "ref-format"]
+        CONFIG_KEYS = [
+            "ref",
+            "url",
+            "track",
+            "exclude",
+            "ref-format",
+            "manifest-refspecs",
+        ]
 
         node.validate_keys(Source.COMMON_CONFIG_KEYS + CONFIG_KEYS)
         self.ref = None
@@ -67,6 +83,7 @@ class GitSource(Source):
         self.ref_format = node.get_enum(
             "ref-format", RefFormat, RefFormat.SHA1
         )
+        self.manifest_refspecs = node.get_str_list("manifest-refspecs", [])
 
     def preflight(self):
         verify_version()
@@ -139,7 +156,9 @@ class GitSource(Source):
             "url": url,
             "commit": self.ref,
         }
-        if self.tracking:
+        if self.manifest_refspecs:
+            manifest["refspecs"] = self.manifest_refspecs
+        elif self.tracking:
             if self.tracking.startswith("refs/"):
                 manifest["refspecs"] = [self.tracking]
             else:
