@@ -17,6 +17,14 @@ from urllib.parse import urlparse
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
 
+#
+# Soft import of buildstream symbols only available in newer versions
+#
+try:
+    from buildstream import SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
+
 import dulwich
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
@@ -176,7 +184,7 @@ def make_lock(mirror_dir):
 
 
 class GitMirror(SourceFetcher):
-    def __init__(self, source, url, ref):
+    def __init__(self, source, url, ref, *, guesser=None):
         super().__init__()
         self.mark_download_url(url)
 
@@ -192,6 +200,7 @@ class GitMirror(SourceFetcher):
         self.tagref = f"refs/tags/{tag}".encode() if tag else None
         self.depth = int(depth) + 1 if depth else None
         self.mirror_dir = resolve_mirror_dir(source, url)
+        self.guesser = guesser
 
     def fetch(self, alias_override=None):
         url = self.source.translate_url(
@@ -378,6 +387,28 @@ class GitMirror(SourceFetcher):
                 cached = cached and cached_ref
 
         return cached
+
+    def get_source_info(self):
+        url = self.source.translate_url(self.url)
+        tag, commits, sha = REF_REGEX.match(self.ref).groups()
+        version_guess = None
+        extra_data = None
+
+        # Guess the version based on the tag portion of the ref
+        if self.guesser:
+            version_guess = self.guesser.guess_version(tag)
+
+        if commits:
+            extra_data = {"commit-offset": commits}
+
+        return self.source.create_source_info(
+            url,
+            SourceInfoMedium.GIT,
+            SourceVersionType.COMMIT,
+            sha,
+            version_guess=version_guess,
+            extra_data=extra_data,
+        )
 
 
 def version_sort_key(elt):

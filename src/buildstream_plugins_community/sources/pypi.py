@@ -21,6 +21,84 @@
 #         Seppo Yli-Olli <seppo.yli-olli@iki.fi>
 #         Abderrahim Kitouni <akitouni@gnome.org>
 
+"""
+pypi - stage files from pypi tarballs
+=====================================
+
+The pypi source is very much like a tar source, except it offers
+features to discover tarball URLs from PyPI at tracking time
+
+**Usage:**
+
+.. code:: yaml
+
+   # Specify the pypi source kind
+   kind: pypi
+
+   # Specify the pypi package root
+   #
+   # The default is https://files.pythonhosted.org/packages/
+   #
+   url: https://files.pythonhosted.org/packages/
+
+   # Specify the ref. It\'s a package root relative filename and a sha256sum
+   # checksum of its content
+   ref:
+     sha256sum: 09b16deb8547d3412ad7b590689584cd0fe25ec8db3be37788be3810cbf19cb1
+     suffix: 44/7b/af302bebf22c749c56c9c3e8ae13190b5b5db37a33d9068652e8f73b7089/ponytime-2.2.0.tar.gz
+
+   # Specify the name of the package to use for tracking new versions
+   #
+   name: ponytime
+
+   # Specify whether prereleases are acceptable, default is False
+   #
+   prereleases: True
+
+   # Specify regular expressions for matching acceptable versions
+   #
+   include:
+   - \'2.\\d+\\.\\d+\'
+
+   # Specify regular expressions for unaccaptable versions
+   #
+   exclude:
+   - \'2\\.4\\.\\d+\'
+
+   # Modify the default version guessing pattern
+   #
+   version-guess-pattern: \'(\\d+)\\.(\\d+)(?:\\.(\\d+))?\'
+
+   # Override the version guessing with an explicit version
+   #
+   version: 5.9
+
+
+See `built-in base class functionality doumentation
+<https://docs.buildstream.build/master/buildstream.source.html#core-source-builtins>`_
+for details on common configuration options applicable to this source.
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The pypi source reports the full URL of the remote file as the *url*.
+
+Further, the pypi source reports the `SourceInfoMedium.REMOTE_FILE
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.REMOTE_FILE>`_
+*medium* and the `SourceVersionType.SHA256
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.SHA256>`_
+*version_type*, for which it reports the sha256 checksum of the remote file content as the *version*.
+
+In order to understand how the ``version-guess-pattern`` works, please refer to the documentation
+for `utils.guess_version() <https://docs.buildstream.build/master/buildstream.source.html#buildstream.utils.guess_version>`_
+
+An attempt to guess the version based on the remote filename will be made
+for the reporting of the *guess_version*. Control over how the guess is made
+or overridden is controlled based on the ``version-guess-pattern`` and ``version``
+configuration attributes described above.
+"""
+
+
 import os
 import re
 import fnmatch
@@ -31,7 +109,14 @@ import packaging.utils
 from buildstream import Source, SourceError
 from buildstream.utils import url_directory_name
 
-from ._utils import HTTPFetcher, TarStager, ZipStager, translate_url, add_alias
+from ._utils import (
+    HTTPFetcher,
+    TarStager,
+    ZipStager,
+    VersionGuesser,
+    translate_url,
+    add_alias,
+)
 
 
 # We do not support parsing HTML
@@ -95,6 +180,8 @@ class PyPISource(Source):
         "prereleases",
         "include",
         "exclude",
+        "version",
+        "version-guess-pattern",
     ] + Source.COMMON_CONFIG_KEYS
 
     def configure(self, node):
@@ -118,13 +205,16 @@ class PyPISource(Source):
         self.base_url = node.get_str("url", self.STORAGE_ROOT)
         self.mark_download_url(self.base_url)
 
+        self.guesser = VersionGuesser()
+        self.guesser.configure(node)
+
         self.load_ref(node)
 
     def preflight(self):
         pass
 
     def get_unique_key(self):
-        return [self.suffix, self.sha256sum]
+        return self.guesser.augment_unique_key([self.suffix, self.sha256sum])
 
     def load_ref(self, node):
         ref_mapping = node.get_mapping("ref", None)
@@ -137,6 +227,7 @@ class PyPISource(Source):
                 self.base_url,
                 self.suffix,
                 self.sha256sum,
+                self.guesser,
             )
 
     def get_ref(self):

@@ -2,6 +2,7 @@ import contextlib
 import hashlib
 import netrc
 import os
+import re
 import stat
 import tarfile
 import zipfile
@@ -9,7 +10,15 @@ from urllib.parse import urlparse
 
 import requests
 from buildstream import SourceFetcher, SourceError
-from buildstream.utils import get_bst_version
+from buildstream import utils
+
+#
+# Soft import of buildstream symbols only available in newer versions
+#
+try:
+    from buildstream import SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
 
 
 def add_alias(manifest, original_url):
@@ -38,7 +47,7 @@ def get_netrc_credentials(url):
 def translate_url(
     source, url, suffix, alias_override=None, primary=True, extra_data=None
 ):
-    if get_bst_version() >= (2, 2):
+    if utils.get_bst_version() >= (2, 2):
         url = source.translate_url(
             url,
             suffix=suffix,
@@ -64,7 +73,13 @@ class BearerAuth(requests.auth.AuthBase):
 
 class HTTPFetcher(SourceFetcher):
     def __init__(
-        self, source, mirror_directory, url, suffix=None, sha256sum=None
+        self,
+        source,
+        mirror_directory,
+        url,
+        suffix=None,
+        sha256sum=None,
+        guesser=None,
     ):
         super().__init__()
         self.source = source
@@ -72,6 +87,7 @@ class HTTPFetcher(SourceFetcher):
         self.url = url
         self.suffix = suffix
         self.sha256sum = sha256sum
+        self.guesser = guesser
 
         self.mark_download_url(url)
 
@@ -156,6 +172,21 @@ class HTTPFetcher(SourceFetcher):
 
             return self.sha256sum
 
+    def get_source_info(self):
+        url = translate_url(self.source, self.url, self.suffix)
+
+        version_guess = None
+        if self.guesser:
+            version_guess = self.guesser.guess_version(url)
+
+        return self.source.create_source_info(
+            url,
+            SourceInfoMedium.REMOTE_FILE,
+            SourceVersionType.SHA256,
+            self.sha256sum,
+            version_guess=version_guess,
+        )
+
 
 def _strip_top_dir(members, attr):
     for member in members:
@@ -212,3 +243,83 @@ class ZipStager:
                     os.chmod(written, exec_rights)
                 else:
                     os.chmod(written, noexec_rights)
+
+
+# Common code for implementing version guessing on source plugins.
+#
+# To use this:
+#
+#   * Add `version-guess-pattern` and `version` to the validated keys
+#     in Plugin.configure()
+#
+#   * Document `version-guess-pattern` and `version` in your plugin's
+#     module level docstring
+#
+#   * Call VersionGuesser.configure() In your Plugin.configure()
+#
+#   * Call VersionGuesser.augment_unique_key() in your Plugin.get_unique_key()
+#
+#   * Call VersionGuesser.guess_version() in your Source.collect_source_info()
+#     or SourceFetcher.get_source_info() implementation
+#
+#     Alternatively, if you are using the HTTPFetcher above, you can just pass
+#     along the guesser to its constructor and it will take care of implementing
+#     SourceFetcher.get_source_info()
+#
+class VersionGuesser:
+    def __init__(self):
+        # Set defaults
+        self.guess_pattern_string = None
+        self.guess_pattern = None
+        self.version = None
+
+    #
+    # Use this in your Plugin.configure() implementation
+    #
+    def configure(self, node):
+        self.guess_pattern_string = node.get_str("version-guess-pattern", None)
+        if self.guess_pattern_string is not None:
+            self.guess_pattern = re.compile(self.guess_pattern_string)
+
+        self.version = node.get_str("version", None)
+
+    #
+    # Use this in your Plugin.get_unique_key() implementation
+    #
+    # Supports list and dict formats of unique keys
+    #
+    def augment_unique_key(self, unique_key):
+        if isinstance(unique_key, list):
+            if self.version is not None:
+                unique_key.append(self.version)
+            elif self.guess_pattern_string is not None:
+                unique_key.append(self.guess_pattern_string)
+        elif isinstance(unique_key, dict):
+            if self.version is not None:
+                unique_key["version"] = self.version
+            elif self.guess_pattern_string is not None:
+                unique_key["version-guess-pattern"] = self.guess_pattern_string
+        else:
+            assert False, "Unexpected unique key format"
+
+        return unique_key
+
+    #
+    # Use this in your Source.collect_source_info() or
+    # SourceFetcher.get_source_info() implementation
+    #
+    # The string parameter is a string in which we suspect to find a version,
+    # which is likely to be a URL or a filename.
+    #
+    def guess_version(self, string):
+        if self.version is not None:
+            return self.version
+
+        if string is None:
+            return None
+
+        # We only optionally support BuildStream 2.5.x. In practice, this
+        # codepath will not be reached unless we are running BuildStream 2.5.x.
+        #
+        # pylint: disable=no-member
+        return utils.guess_version(string, pattern=self.guess_pattern)

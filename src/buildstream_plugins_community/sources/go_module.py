@@ -15,6 +15,24 @@ go_module - plugin for handling dependencies in go projects
 
    # Set the module name
    module: golang.org/x/xerrors
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The go_module source reports the full URL of the git repository as the *url*.
+
+Further, the go_module source reports the `SourceInfoMedium.GIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.GIT>`_
+*medium* and the `SourceVersionType.COMMIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.COMMIT>`_
+*version_type*, for which it reports the commit sha as the *version*.
+
+Given that the go_module stores references using git-describe format, an attempt to guess the version based
+on the git tag portion of the ref will be made for the reporting of the *guess_version*.
+
+In the case that a git describe string represents a commit that is beyond the tag portion
+of the git describe reference (i.e. the version is not exact), then the number of commits
+found beyond the tag will be reported in the ``commit-offset`` field of the *extra_data*.
 """
 
 import os
@@ -22,6 +40,7 @@ import posixpath
 
 from buildstream import Source, SourceError
 
+from ._utils import VersionGuesser
 from ._git_utils import (
     GitMirror,
     RefFormat,
@@ -49,6 +68,12 @@ class GoModuleSource(Source):
         self.url = node.get_str("url")
         self.module = node.get_str("module")
         self.mark_download_url(self.url)
+
+        # Because of how we are tracking references, it seems to be pointless
+        # to expose ``version-guess-pattern`` or ``version`` parameters, so
+        # we just use a default VersionGuesser which reports appropriate
+        # versions for the git-describe type versions.
+        self.guesser = VersionGuesser()
 
     def preflight(self):
         verify_version()
@@ -134,6 +159,7 @@ class GoModuleSource(Source):
             self,
             self.url,
             self.ref["git-ref"],
+            guesser=self.guesser,
         )
 
     def _do_stage(self, directory, workspace=False):

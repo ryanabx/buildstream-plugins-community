@@ -16,9 +16,54 @@
 #
 #  Authors:
 #         Valentin David <valentin.david@codethink.co.uk>
+"""
+patch_queue - apply patches in the specified directory
+======================================================
+This plugin applies the patches found in the specified directory
+to the working tree in alphabetical order.
+
+.. attention::
+
+   This plugin uses ``git apply`` to apply the patches, as such it
+   makes the assumption that the target staging directory is a git checkout.
+
+**Usage:**
+
+.. code:: yaml
+
+   # Specify the git_module source kind
+   kind: patch_source
+
+   # Specify the project relative path to a directory containing patches
+   #
+   path: path/to/patches
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The patch_source source reports the project relative local path to the directory
+containing patches as the *url*.
+
+Further, the patch_queue source reports the `SourceInfoMedium.LOCAL
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.LOCAL>`_
+*medium* and the `SourceVersionType.SHA256
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.SHA256>`_
+*version_type*, for which it reports the accumulative sha256 checksum of the patch files as the *version*.
+
+The *guess_version* of a patch source is meaningless, as it is tied instead to
+the BuildStream project in which it is contained.
+"""
 
 import os
 from buildstream import Source, utils
+
+#
+# Soft import of buildstream symbols only available in newer versions
+#
+try:
+    from buildstream import SourceInfoMedium, SourceVersionType
+except ImportError:
+    pass
 
 
 class PatchQueueSource(Source):
@@ -27,7 +72,7 @@ class PatchQueueSource(Source):
     BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
-        node.validate_keys(Source.COMMON_CONFIG_KEYS + ["path", "strip"])
+        node.validate_keys(Source.COMMON_CONFIG_KEYS + ["path"])
         self.path = self.node_get_project_path(
             node.get_scalar("path"), check_is_dir=True
         )
@@ -84,6 +129,23 @@ class PatchQueueSource(Source):
             "type": "patch",
             "path": self.path,
         }
+
+    def collect_source_info(self):
+
+        # Report one SourceInfo for each patch in the queue
+        return [
+            # We only optionally support BuildStream 2.5.x. In practice, this
+            # codepath will not be reached unless we are running BuildStream 2.5.x.
+            #
+            # pylint: disable=no-member
+            self.create_source_info(
+                os.path.join(self.path, patch),
+                SourceInfoMedium.LOCAL,
+                SourceVersionType.SHA256,
+                utils.sha256sum(os.path.join(self.fullpath, patch)),
+            )
+            for patch in sorted(os.listdir(self.fullpath))
+        ]
 
 
 def setup():

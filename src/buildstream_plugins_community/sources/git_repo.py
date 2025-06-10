@@ -33,6 +33,37 @@ git_repo - plugin for git repo handling
    # given, ref follows output of `git describe`. Regardless of format,
    # `git describe` and `git log -1` are expected to work in the sandbox.
    ref-format: git-describe
+
+   # Modify the default version guessing pattern
+   #
+   version-guess-pattern: \'(\\d+)\\.(\\d+)(?:\\.(\\d+))?\'
+
+   # Override the version guessing with an explicit version
+   #
+   version: 5.9
+
+
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The git_repo source reports the full URL of the git repository as the *url*.
+
+Further, the git_repo source reports the `SourceInfoMedium.GIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.GIT>`_
+*medium* and the `SourceVersionType.COMMIT
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.COMMIT>`_
+*version_type*, for which it reports the commit sha as the *version*.
+
+If the ref is found to be in ``git-describe`` format, an attempt to guess the version based on the
+git tag portion of the ref will be made for the reporting of the *guess_version*. Control over how
+the guess is made or overridden is controlled based on the ``version-guess-pattern`` and ``version``
+configuration attributes described above.
+
+In order to understand how the ``version-guess-pattern`` works, please refer to the documentation
+for `utils.guess_version() <https://docs.buildstream.build/master/buildstream.source.html#buildstream.utils.guess_version>`_
+
+In the case that a git describe string represents a commit that is beyond the tag portion
+of the git describe reference (i.e. the version is not exact), then the number of commits
+found beyond the tag will be reported in the ``commit-offset`` field of the *extra_data*.
 """
 
 from buildstream import Source, SourceError
@@ -44,7 +75,7 @@ from ._git_utils import (
     resolve_ref,
     verify_version,
 )
-from ._utils import add_alias
+from ._utils import VersionGuesser, add_alias
 
 
 class GitSource(Source):
@@ -52,7 +83,15 @@ class GitSource(Source):
     BST_EXPORT_MANIFEST = True
 
     def configure(self, node):
-        CONFIG_KEYS = ["ref", "url", "track", "exclude", "ref-format"]
+        CONFIG_KEYS = [
+            "ref",
+            "url",
+            "track",
+            "exclude",
+            "ref-format",
+            "version",
+            "version-guess-pattern",
+        ]
 
         node.validate_keys(Source.COMMON_CONFIG_KEYS + CONFIG_KEYS)
         self.ref = None
@@ -67,12 +106,14 @@ class GitSource(Source):
         self.ref_format = node.get_enum(
             "ref-format", RefFormat, RefFormat.SHA1
         )
+        self.guesser = VersionGuesser()
+        self.guesser.configure(node)
 
     def preflight(self):
         verify_version()
 
     def get_unique_key(self):
-        return {"ref": self.ref, "bugfix": 1}
+        return self.guesser.augment_unique_key({"ref": self.ref, "bugfix": 1})
 
     # loading and saving refs
     def load_ref(self, node):
@@ -114,6 +155,7 @@ class GitSource(Source):
             self,
             self.url,
             self.ref,
+            guesser=self.guesser,
         )
 
     def stage(self, directory):
