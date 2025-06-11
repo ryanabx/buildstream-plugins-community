@@ -130,10 +130,13 @@ class CollectManifestElement(Element):
         )
 
         spdx_info = node.get_mapping("spdx-info", {})
-        spdx_info.validate_keys(["creators", "doc-namespace", "project-name"])
+        spdx_info.validate_keys(
+            ["creators", "data-license", "doc-namespace", "name"]
+        )
         self.spdx_creators = spdx_info.get_str_list("creators", None)
+        self.spdx_data_license = spdx_info.get_str("data-license", None)
         self.spdx_doc_namespace = spdx_info.get_str("doc-namespace", None)
-        self.spdx_project_name = spdx_info.get_str("project-name", None)
+        self.spdx_name = spdx_info.get_str("name", None)
 
     def preflight(self):
         pass
@@ -145,8 +148,9 @@ class CollectManifestElement(Element):
             key["output_type"] = self.output_type.value
             key["spdx_info"] = (
                 self.spdx_creators,
+                self.spdx_data_license,
                 self.spdx_doc_namespace,
-                self.spdx_project_name,
+                self.spdx_name,
             )
 
         return key
@@ -262,8 +266,11 @@ class CollectManifestElement(Element):
             if self.spdx_doc_namespace:
                 spdx["documentNamespace"] = self.spdx_doc_namespace
 
-            if self.spdx_project_name:
-                spdx["name"] = self.spdx_project_name
+            if self.spdx_data_license:
+                spdx["dataLicense"] = self.spdx_data_license
+
+            if self.spdx_name:
+                spdx["name"] = self.spdx_name
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
