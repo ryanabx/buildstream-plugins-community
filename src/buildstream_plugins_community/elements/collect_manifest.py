@@ -317,39 +317,9 @@ class CollectManifestElement(Element):
 
         # Generate SPDX by converting the above manifest
         # Only if requested as an output
+        spdx = None
         if self.path and self.output_type == OutputType.SPDX:
-            packages = []
-            for module in modules:
-                packages.extend(self.generate_spdx(module))
-
-            relationships = []
-            for package in packages:
-                relationships.append(
-                    {
-                        "spdxElementId": "SPDXRef-DOCUMENT",
-                        "relationshipType": "DESCRIBES",
-                        "relatedSpdxElement": package["SPDXID"],
-                    }
-                )
-
-            spdx = {
-                "SPDXID": "SPDXRef-DOCUMENT",
-                "spdxVersion": "SPDX-2.3",
-                "packages": packages,
-                "relationships": relationships,
-            }
-
-            if self.spdx_creators:
-                spdx["creationInfo"] = {"creators": self.spdx_creators}
-
-            if self.spdx_doc_namespace:
-                spdx["documentNamespace"] = self.spdx_doc_namespace
-
-            if self.spdx_data_license:
-                spdx["dataLicense"] = self.spdx_data_license
-
-            if self.spdx_name:
-                spdx["name"] = self.spdx_name
+            spdx = self.generate_spdx(modules, element_infos)
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
@@ -374,12 +344,57 @@ class CollectManifestElement(Element):
 
         return os.path.sep
 
-    def generate_spdx(self, manifest):
+    def generate_spdx(self, modules, element_infos):
+        packages = []
+        assert len(modules) == len(element_infos)
+        for module, elem_info in zip(modules, element_infos):
+            if self.source_provenance and elem_info is not None:
+                packages.extend(self.generate_spdx_for_element(elem_info))
+            else:
+                packages.extend(self.generate_spdx_for_module(module))
+
+        relationships = []
+        for package in packages:
+            relationships.append(
+                {
+                    "spdxElementId": "SPDXRef-DOCUMENT",
+                    "relationshipType": "DESCRIBES",
+                    "relatedSpdxElement": package["SPDXID"],
+                }
+            )
+
+        spdx = {
+            "SPDXID": "SPDXRef-DOCUMENT",
+            "spdxVersion": "SPDX-2.3",
+            "packages": packages,
+            "relationships": relationships,
+        }
+
+        if self.spdx_creators:
+            spdx["creationInfo"] = {"creators": self.spdx_creators}
+
+        if self.spdx_doc_namespace:
+            spdx["documentNamespace"] = self.spdx_doc_namespace
+
+        if self.spdx_data_license:
+            spdx["dataLicense"] = self.spdx_data_license
+
+        if self.spdx_name:
+            spdx["name"] = self.spdx_name
+
+        return spdx
+
+    def generate_spdx_for_module(self, module):
+        """
+        Generate SPDX package information from the passed-in module, which is an
+        entry from an old style manifest (before the introduction of the source
+        provenance API)
+        """
         packages = []
 
-        name = manifest["name"]
-        cpe = manifest["x-cpe"]
-        sources = manifest["sources"]
+        name = module["name"]
+        cpe = module["x-cpe"]
+        sources = module["sources"]
 
         for idx, source in enumerate(sources):
             package = {
@@ -398,6 +413,36 @@ class CollectManifestElement(Element):
 
             if "type" in source:
                 package["sourceInfo"] = source["type"]
+
+            packages.append(package)
+
+        return packages
+
+    def generate_spdx_for_element(self, elem_info):
+        """
+        Generate SPDX package information from the passed-in module, which is an
+        entry from a new style manifest (using the source provenance API)
+        """
+        packages = []
+
+        name = elem_info["name"]
+        project_name = elem_info["project-name"]
+        sources = elem_info["source-infos"]
+
+        for idx, source in enumerate(sources):
+            package = {
+                "SPDXID": f"SPDXRef-{project_name}-{name}-{idx}",
+                "filesAnalyzed": False,
+                "name": name,
+            }
+
+            package["downloadLocation"] = source["url"]
+            if "version_guess" in source:
+                package["versionInfo"] = source["version_guess"]
+            else:
+                package["versionInfo"] = source["version"]
+
+            package["sourceInfo"] = source["kind"]
 
             packages.append(package)
 
