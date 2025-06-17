@@ -178,6 +178,10 @@ except ImportError:
     pass
 
 
+def id_for_element(project_name, name):
+    return f"SPDXRef-{project_name}-{name}-element"
+
+
 class CollectManifestElement(Element):
     BST_MIN_VERSION = "2.0"
     BST_ARTIFACT_VERSION = 2
@@ -344,11 +348,20 @@ class CollectManifestElement(Element):
                         }
                     )
                     if self.source_provenance:
+                        nested_deps = [
+                            {
+                                "name": nested_dep.normal_name,
+                                "project-name": nested_dep.project_name,
+                            }
+                            for nested_dep in dep.dependencies(recurse=False)
+                        ]
+
                         element_infos.append(
                             {
                                 "name": dep.normal_name,
                                 "project-name": dep.project_name,
                                 "source-infos": infos,
+                                "dependencies": nested_deps,
                             }
                         )
                     else:
@@ -385,7 +398,16 @@ class CollectManifestElement(Element):
         # Only if requested as an output
         spdx = None
         if self.path and self.output_type == OutputType.SPDX:
-            spdx = self.generate_spdx(modules, element_infos)
+
+            direct_deps = [
+                {
+                    "name": direct_dep.normal_name,
+                    "project-name": direct_dep.project_name,
+                }
+                for direct_dep in self.dependencies(recurse=False)
+            ]
+
+            spdx = self.generate_spdx(modules, element_infos, direct_deps)
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
@@ -410,23 +432,36 @@ class CollectManifestElement(Element):
 
         return os.path.sep
 
-    def generate_spdx(self, modules, element_infos):
+    def generate_spdx(self, modules, element_infos, direct_deps):
+        relationships = []
+
         packages = []
         assert len(modules) == len(element_infos)
         for module, elem_info in zip(modules, element_infos):
             if self.source_provenance and elem_info is not None:
-                packages.extend(self.generate_spdx_for_element(elem_info))
+                (
+                    element_packages,
+                    element_relationships,
+                ) = self.generate_spdx_for_element(elem_info)
+
+                packages.extend(element_packages)
+                relationships.extend(element_relationships)
             else:
                 packages.extend(self.generate_spdx_for_module(module))
 
-        relationships = []
-        for package in packages:
-            relationships.append(
-                {
-                    "spdxElementId": "SPDXRef-DOCUMENT",
-                    "relationshipType": "DESCRIBES",
-                    "relatedSpdxElement": package["SPDXID"],
-                }
+            # This document describes the top level dependencies on this
+            # element.
+            relationships.extend(
+                [
+                    {
+                        "spdxElementId": "SPDXRef-DOCUMENT",
+                        "relationshipType": "DESCRIBES",
+                        "relatedSpdxElement": id_for_element(
+                            direct_dep["project-name"], direct_dep["name"]
+                        ),
+                    }
+                    for direct_dep in direct_deps
+                ]
             )
 
         def relationship_sort_key(relationship):
@@ -523,21 +558,43 @@ class CollectManifestElement(Element):
         entry from a new style manifest (using the source provenance API)
         """
         packages = []
+        relationships = []
 
         name = elem_info["name"]
         project_name = elem_info["project-name"]
         sources = elem_info["source-infos"]
+        dependencies = elem_info["dependencies"]
+
+        spdx_element_id = id_for_element(project_name, name)
+
+        packages.append(
+            {
+                "SPDXID": spdx_element_id,
+                "filesAnalyzed": False,
+                "name": name,
+            }
+        )
 
         for idx, source in enumerate(sources):
             package_name = extract_package_name(self, source)
             if not package_name:
                 package_name = name
 
+            spdx_source_id = f"SPDXRef-{project_name}-{name}-source-{idx}"
+
             package = {
-                "SPDXID": f"SPDXRef-{project_name}-{name}-{idx}",
+                "SPDXID": spdx_source_id,
                 "filesAnalyzed": False,
                 "name": package_name,
             }
+
+            relationships.append(
+                {
+                    "spdxElementId": spdx_element_id,
+                    "relatedSpdxElement": spdx_source_id,
+                    "relationshipType": "GENERATED_FROM",
+                }
+            )
 
             package["downloadLocation"] = source["url"]
             if "version-guess" in source:
@@ -549,7 +606,18 @@ class CollectManifestElement(Element):
 
             packages.append(package)
 
-        return packages
+        for dep in dependencies:
+            relationships.append(
+                {
+                    "spdxElementId": spdx_element_id,
+                    "relatedSpdxElement": id_for_element(
+                        dep["project-name"], dep["name"]
+                    ),
+                    "relationshipType": "DEPENDS_ON",
+                }
+            )
+
+        return packages, relationships
 
 
 class OutputType(Enum):
