@@ -51,7 +51,6 @@ variables:
   # Diagnostics
   - mount
   - df -h
-  - python3 -mpip install tox-wheel
   - tox --version
 
   script:
