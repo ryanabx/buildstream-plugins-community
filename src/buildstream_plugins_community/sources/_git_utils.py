@@ -392,14 +392,17 @@ class GitMirror(SourceFetcher):
         url = self.source.translate_url(self.url)
         tag, commits, sha = REF_REGEX.match(self.ref).groups()
         version_guess = None
-        extra_data = None
+        extra_data = {}
 
         # Guess the version based on the tag portion of the ref
         if self.guesser:
             version_guess = self.guesser.guess_version(tag)
 
+        if tag:
+            extra_data["tag-name"] = tag
+
         if commits:
-            extra_data = {"commit-offset": commits}
+            extra_data["commit-offset"] = commits
 
         return self.source.create_source_info(
             url,
