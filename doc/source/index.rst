@@ -54,3 +54,11 @@ buildstream-plugins-community package and enabled it in your `project configurat
    sources/patch_queue
    sources/gnu
    sources/gen_cargo_lock
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Contained Source Mirrors
+
+   sourcemirrors/fake_mirror
+   sourcemirrors/gitlab_lfs_mirror
+   sourcemirrors/simple_mirror
