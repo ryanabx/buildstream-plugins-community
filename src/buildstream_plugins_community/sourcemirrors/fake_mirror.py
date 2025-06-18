@@ -6,12 +6,12 @@ fake_mirror - plugin for using the alias url as a mirror
 
 .. code:: yaml
 
-- name: my-mirror
-  kind: fake_mirror
-  config:
-    aliases:
-    - my-alias
-    - another-alias
+  - name: my-mirror
+    kind: fake_mirror
+    config:
+      aliases:
+        - my-alias
+        - another-alias
 
 This plugin allows defining a mirror that uses the URL defined in the alias
 without repeating the URL. This is useful for URLs that your project controls

@@ -6,13 +6,13 @@ simple_mirror - plugin for simplifying mirror definitions
 
 .. code:: yaml
 
-- name: my-mirror
-  kind: simple_mirror
-  config:
-    url: https://example.com/mirrors/{alias}/
-    aliases:
-    - my-alias
-    - another-alias
+  - name: my-mirror
+    kind: simple_mirror
+    config:
+      url: https://example.com/mirrors/{alias}/
+      aliases:
+        - my-alias
+        - another-alias
 
 This plugin simplifies defining mirrors for projects where the mirrors follow
 a predictable URL format that only varies with the alias name.

@@ -21,15 +21,15 @@ allow access to this API endpoint, so you need a dedicated access token.
 
 .. code:: yaml
 
-- name: my-mirror
-  kind: gitlab_lfs_mirror
-  config:
-    url: https://gitlab.example.com/
-    project: mirrors/{alias}
-    ref: main # optional, defaults to master
-    aliases:
-    - my-alias
-    - another-alias
+  - name: my-mirror
+    kind: gitlab_lfs_mirror
+    config:
+      url: https://gitlab.example.com/
+      project: mirrors/{alias}
+      ref: main # optional, defaults to master
+      aliases:
+        - my-alias
+        - another-alias
 """
 
 from posixpath import join
