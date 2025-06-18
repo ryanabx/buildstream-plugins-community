@@ -2,7 +2,7 @@ include:
   - template: Code-Quality.gitlab-ci.yml
   - template: SAST.gitlab-ci.yml
 
-image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:40-${DOCKER_IMAGE_VERSION}
+image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:42-${DOCKER_IMAGE_VERSION}
 
 cache:
   key: "$CI_JOB_NAME-"
@@ -32,7 +32,7 @@ variables:
   # Version of the docker images we should use for all the images.
   # This is taken from buildstream/buildstream-docker-images and is updated
   # periodically.
-  DOCKER_IMAGE_VERSION: master-1392822106
+  DOCKER_IMAGE_VERSION: master-1869708273
   PYTEST_ADDOPTS: "--color=yes"
   INTEGRATION_CACHE: "${CI_PROJECT_DIR}/cache/integration-cache"
   PYTEST_ARGS: "--color=yes --integration"
@@ -51,7 +51,6 @@ variables:
   # Diagnostics
   - mount
   - df -h
-  - python3 -mpip install tox-wheel
   - tox --version
 
   script:
@@ -65,21 +64,21 @@ test-fixed-debian-11:
   variables:
     TOXENV: "py39-bst-fixed"
 
-test-fixed-fedora-40:
+test-fixed-fedora-42:
   extends:
   - .tox-template
-  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:40-${DOCKER_IMAGE_VERSION}
+  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:42-${DOCKER_IMAGE_VERSION}
   variables:
-    TOXENV: "py312-bst-fixed"
+    TOXENV: "py313-bst-fixed"
 
 # NOTE: Tests against master are only run against one distribution in
 # order to conserve CI resources.
-test-master-fedora-40:
-  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:40-${DOCKER_IMAGE_VERSION}
+test-master-fedora-42:
+  image: registry.gitlab.com/buildstream/buildstream-docker-images/testsuite-fedora:42-${DOCKER_IMAGE_VERSION}
   extends:
   - .tox-template
   variables:
-    TOXENV: "py312-bst-master"
+    TOXENV: "py313-bst-master"
   allow_failure: true
 
 docs:
