@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "buildstream-plugins-community"
 description = "A collection of community-maintained plugins."
 readme = "README.rst"
-requires-python = ">=3.7"
+requires-python = ">=3.9"
 keywords = []
 license = {text = "LGPL-2.1-or-later"}
 classifiers = [
