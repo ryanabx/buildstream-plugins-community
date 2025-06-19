@@ -166,6 +166,7 @@ import re
 import json
 import posixpath
 
+from datetime import datetime, timezone
 from enum import Enum
 
 from buildstream import Element, Node, ElementError
@@ -197,6 +198,7 @@ class CollectManifestElement(Element):
             ["creators", "data-license", "doc-namespace", "name"]
         )
         self.spdx_creators = spdx_info.get_str_list("creators", None)
+        self.spdx_created_timestamp = spdx_info.get_int("created", None)
         self.spdx_data_license = spdx_info.get_str("data-license", None)
         self.spdx_doc_namespace = spdx_info.get_str("doc-namespace", None)
         self.spdx_name = spdx_info.get_str("name", None)
@@ -219,6 +221,7 @@ class CollectManifestElement(Element):
             key["spdx_info"] = (
                 self.spdx_creators,
                 self.spdx_data_license,
+                self.spdx_created_timestamp,
                 self.spdx_doc_namespace,
                 self.spdx_name,
             )
@@ -427,8 +430,21 @@ class CollectManifestElement(Element):
             "relationships": relationships,
         }
 
+        creation_info = spdx["creationInfo"] = {}
+
         if self.spdx_creators:
-            spdx["creationInfo"] = {"creators": self.spdx_creators}
+            creation_info["creators"] = self.spdx_creators
+
+        if self.spdx_created_timestamp:
+            created_datetime = datetime.fromtimestamp(
+                self.spdx_created_timestamp, timezone.utc
+            )
+            # This is a specific variant of isoformat, that python's datetime
+            # module doesn't support
+            # https://spdx.github.io/spdx-spec/v2.3/document-creation-information/#691-description
+            creation_info["created"] = created_datetime.strftime(
+                "%Y-%m-%dT%H:%M:%SZ"
+            )
 
         if self.spdx_doc_namespace:
             spdx["documentNamespace"] = self.spdx_doc_namespace
