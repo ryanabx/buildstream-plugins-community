@@ -368,6 +368,13 @@ class CollectManifestElement(Element):
                         for nested_dep in dep.dependencies(recurse=False)
                     ] + public_data_direct_deps
 
+                    if not infos and not nested_deps:
+                        self.warn(
+                            f'Dependency "{dep.name}" from project "{dep.project_name}"'
+                            " has no dependencies or sources!",
+                            warning_token="empty-manifest",
+                        )
+
                     element_infos.append(
                         {
                             "name": dep.normal_name,
