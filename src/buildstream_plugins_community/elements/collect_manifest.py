@@ -310,10 +310,19 @@ class CollectManifestElement(Element):
         # variable above
         element_infos = []
 
+        direct_deps = [
+            {
+                "name": direct_dep.normal_name,
+                "project-name": direct_dep.project_name,
+            }
+            for direct_dep in self.dependencies(recurse=False)
+        ]
+
         for top_dep in self.dependencies(recurse=False):
             for dep in self.get_dependencies(top_dep, visited):
                 import_manifest = dep.get_public_data("cpe-manifest")
                 import_infos = dep.get_public_data("source-info-manifest")
+                public_data_direct_deps = []
 
                 if import_manifest:
                     import_manifest = import_manifest.strip_node_info()
@@ -328,6 +337,9 @@ class CollectManifestElement(Element):
                             len(import_infos["element-infos"]) == manifest_len
                         )
                         element_infos.extend(import_infos["element-infos"])
+                        public_data_direct_deps.extend(
+                            import_infos["direct-deps"]
+                        )
                     else:
                         if self.source_provenance:
                             self.warn(
@@ -336,36 +348,36 @@ class CollectManifestElement(Element):
                                 warning_token="legacy-manifest",
                             )
                         element_infos.extend([None] * manifest_len)
-                else:
-                    cpe = self.extract_cpe(dep)
-                    infos, sources = self.extract_sources(dep)
 
-                    modules.append(
+                cpe = self.extract_cpe(dep)
+                infos, sources = self.extract_sources(dep)
+
+                modules.append(
+                    {
+                        "name": dep.name,
+                        "x-cpe": cpe,
+                        "sources": sources,
+                    }
+                )
+                if self.source_provenance:
+                    nested_deps = [
                         {
-                            "name": dep.name,
-                            "x-cpe": cpe,
-                            "sources": sources,
+                            "name": nested_dep.normal_name,
+                            "project-name": nested_dep.project_name,
+                        }
+                        for nested_dep in dep.dependencies(recurse=False)
+                    ] + public_data_direct_deps
+
+                    element_infos.append(
+                        {
+                            "name": dep.normal_name,
+                            "project-name": dep.project_name,
+                            "source-infos": infos,
+                            "dependencies": nested_deps,
                         }
                     )
-                    if self.source_provenance:
-                        nested_deps = [
-                            {
-                                "name": nested_dep.normal_name,
-                                "project-name": nested_dep.project_name,
-                            }
-                            for nested_dep in dep.dependencies(recurse=False)
-                        ]
-
-                        element_infos.append(
-                            {
-                                "name": dep.normal_name,
-                                "project-name": dep.project_name,
-                                "source-infos": infos,
-                                "dependencies": nested_deps,
-                            }
-                        )
-                    else:
-                        element_infos.append(None)
+                else:
+                    element_infos.append(None)
 
         manifest = {
             "//NOTE": (
@@ -391,22 +403,18 @@ class CollectManifestElement(Element):
 
             self.set_public_data(
                 "source-info-manifest",
-                Node.from_dict({"element-infos": element_infos}),
+                Node.from_dict(
+                    {
+                        "element-infos": element_infos,
+                        "direct-deps": direct_deps,
+                    }
+                ),
             )
 
         # Generate SPDX by converting the above manifest
         # Only if requested as an output
         spdx = None
         if self.path and self.output_type == OutputType.SPDX:
-
-            direct_deps = [
-                {
-                    "name": direct_dep.normal_name,
-                    "project-name": direct_dep.project_name,
-                }
-                for direct_dep in self.dependencies(recurse=False)
-            ]
-
             spdx = self.generate_spdx(modules, element_infos, direct_deps)
 
         if self.path:
