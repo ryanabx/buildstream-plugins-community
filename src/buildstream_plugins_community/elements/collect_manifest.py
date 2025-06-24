@@ -129,6 +129,11 @@ class CollectManifestElement(Element):
     BST_MIN_VERSION = "2.0"
     BST_ARTIFACT_VERSION = 2
 
+    BST_FORBID_RDEPENDS = True
+    BST_FORBID_SOURCES = True
+    BST_RUN_COMMANDS = False
+    BST_STRICT_REBUILD = True
+
     def configure(self, node):
         self.path = node.get_str("path", None)
         self.output_type = node.get_enum(
