@@ -40,6 +40,14 @@ staging it into a repository cache.
    # canonicals ids for that entry has the matches.
    canonical_ids: []
 
+   # Modify the default version guessing pattern
+   #
+   version-guess-pattern: \'(\\d+)\\.(\\d+)(?:\\.(\\d+))?\'
+
+   # Override the version guessing with an explicit version
+   #
+   version: 5.9
+
 **Canonical IDs:**
 
 The default canonical_id used by bazel is the list of URLs specified in bazel
@@ -76,6 +84,24 @@ correct checksum.
 .. _source: https://github.com/bazelbuild/bazel/blob/6052ad65e4185f19944e5138e9b70f6a4eaf9e76/tools/build_defs/repo/cache.bzl#L71
 
 
+Reporting `SourceInfo <https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfo>`_
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The bazel_file source reports the full URL of the remote file as the *url*.
+
+Further, the bazel_file source reports the `SourceInfoMedium.REMOTE_FILE
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceInfoMedium.REMOTE_FILE>`_
+*medium* and the `SourceVersionType.SHA256
+<https://docs.buildstream.build/master/buildstream.source.html#buildstream.source.SourceVersionType.SHA256>`_
+*version_type*, for which it reports the sha256 checksum of the remote file content as the *version*.
+
+In order to understand how the ``version-guess-pattern`` works, please refer to the documentation
+for `utils.guess_version() <https://docs.buildstream.build/master/buildstream.source.html#buildstream.utils.guess_version>`_
+
+An attempt to guess the version based on the remote filename will be made
+for the reporting of the *guess_version*. Control over how the guess is made
+or overridden is controlled based on the ``version-guess-pattern`` and ``version``
+configuration attributes described above.
+
 """
 from pathlib import Path
 from typing import Callable, Any, Type, Dict
@@ -85,7 +111,7 @@ import json
 from buildstream import MappingNode, Source, SourceError
 from buildstream.utils import url_directory_name
 
-from ._utils import HTTPFetcher, add_alias
+from ._utils import HTTPFetcher, VersionGuesser, add_alias
 
 
 REPOSITORY_CACHE_DIRNAME = "_bst_repository_cache"
@@ -148,13 +174,22 @@ class BazelFile(Source):
     # re-fetched. Changes to `PLUGIN_VERSION` will change the cache-key.
     PLUGIN_VERSION = 1
 
-    KEYS = ["canonical-ids", "url", "ref"] + Source.COMMON_CONFIG_KEYS
+    KEYS = [
+        "canonical-ids",
+        "url",
+        "ref",
+        "version",
+        "version-guess-pattern",
+    ] + Source.COMMON_CONFIG_KEYS
 
     def configure(self, node):
         self.canonical_ids = node.get_str_list("canonical-ids", [])
         self.original_url = node.get_str("url")
 
         node.validate_keys(self.KEYS)
+
+        self.guesser = VersionGuesser()
+        self.guesser.configure(node)
 
         self.load_ref(node)
         self.mark_download_url(self.original_url)
@@ -163,12 +198,14 @@ class BazelFile(Source):
         return
 
     def get_unique_key(self) -> Dict[str, Any]:
-        return {
-            "url": self.original_url,
-            "canonical-ids": self.canonical_ids,
-            "plugin_version": str(self.PLUGIN_VERSION),
-            "ref": self.ref,
-        }
+        return self.guesser.augment_unique_key(
+            {
+                "url": self.original_url,
+                "canonical-ids": self.canonical_ids,
+                "plugin_version": str(self.PLUGIN_VERSION),
+                "ref": self.ref,
+            }
+        )
 
     def load_ref(self, node: MappingNode) -> None:
         self.ref = node.get_str("ref", None)
@@ -180,6 +217,7 @@ class BazelFile(Source):
             mirror_directory=Path(self.get_mirror_directory()) / url_dir,
             url=self.original_url,
             sha256sum=self.sha256sum(),
+            guesser=self.guesser,
         )
 
     def get_ref(self) -> str:
