@@ -437,8 +437,8 @@ class CollectManifestElement(Element):
             }
 
             package["downloadLocation"] = source["url"]
-            if "version_guess" in source:
-                package["versionInfo"] = source["version_guess"]
+            if "version-guess" in source:
+                package["versionInfo"] = source["version-guess"]
             else:
                 package["versionInfo"] = source["version"]
 
