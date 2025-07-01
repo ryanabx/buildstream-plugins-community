@@ -22,12 +22,15 @@
 #        Valentin David <valentin.david@gmail.com>
 #        Adam Jones <adam.jones@codethink.co.uk>
 """
-Collect Manifest Element
+A buildstream element plugin used to produce a manifest file containing
+useful informations about its dependencies. By default, this manifest
+is formatted similar to a `flatpak-builder manifest`_ but it can also
+be an `SPDX 2.3`_ SBoM instead.
 
-A buildstream plugin used to produce a manifest file
-containing a list of elements for a given dependency.
+.. _flatpak-builder manifest: https://docs.flatpak.org/en/latest/module-sources.html
+.. _SPDX 2.3: https://spdx.dev/
 
-The manifest contains useful information such as:
+The manifest contains useful information, such as:
     - CPE data, such as CVE patches
     - Package name
     - Version
@@ -36,29 +39,14 @@ The manifest contains useful information such as:
     - SHAs
     - Patch files
 
-The manifest file is exported as a json file to the path provided
-under the "path" variable defined in the .bst file.
+The manifest file is exported as a JSON file to the path provided under
+the ``path`` configuration option in the .bst file.
 
-Dependency elements can manually declare CPE data in their public
-section. For example:
+Output format
+=============
 
-.. code:: yaml
-
-   public:
-     cpe:
-       product: gnutls
-       vendor: gnu
-       version: '1.0'
-
-This data will be set in the ``x-cpe`` field of the entry.
-
-If not present, ``product`` will be automatically be inferred from the
-name of the element.
-
-For version resolution source plugin must opt-in to export_manifest protocol
-by setting BST_EXPORT_MANIFEST and implementing export_manifest method.
-
-Currently allowed outputs are:
+By default, the plugin outputs a JSON file inspired by the Flatpak
+manifest format. Here are examples of the outputs:
 
 .. code-block:: JSON
 
@@ -83,12 +71,76 @@ Currently allowed outputs are:
        "path": "path/to/patches"
     }
 
-Version will be calculated from commit for git and from basename of URL for
-archive.
+The plugin also allows generating SPDX version 2.3, in JSON format, by
+setting the ``output-type: spdx`` configuration option. In that case,
+you can also set the ``spdx-info`` configuration option to a dictionary
+containing the following keys: ``name``, ``creators``, ``created``,
+``data-license`` and ``doc-namespace``. These map directly to the
+equivalent fields from the SPDX document creation information section,
+with the following caveat:
+
+* ``creator`` is a list of string, the user is responsible for
+  formatting it according to the SPDX specification.
+* ``created`` is a UNIX timestamp, which gets converted to the format
+  mandated by SPDX.
+
+Please note that this information is mandatory for the output to be
+valid SPDX, but the plugin allows leaving them unset in case you want
+to set them in post-processing. This is particularly useful for
+``created``.
+
+
+Source provenance data
+======================
+
+By default, this plugin tries to use the `Source Provenance API`_ introduced
+in BuildStream 2.5. This is now the recommended way to extract source
+information from dependencies. Source Provenance API can be disabled by setting
+``use-source-provenance`` to ``false``. This can be useful if your project needs to
+keep compatibility with older BuildStream version.
+
+When ``use-source-provenance`` is set to ``false``, the plugin falls back to the
+export_manifest protocol, if implemented by the source plugin, or to hard-coded
+support for a few plugins. Source plugins can implement the export_manifest
+protocol by setting ``BST_EXPORT_MANIFEST`` to ``True`` and implementing the
+``export_manifest()`` method. Please note that the ``export_manifest`` protocol
+is deprecated and support for it will be removed when dropping support for
+BuildStream versions older than 2.5.
+
+.. _Source Provenance API: https://docs.buildstream.build/master/buildstream.source.html#generating-sourceinfo-for-provenance-information
+
+CPE Data
+========
+
+Dependency elements can manually declare CPE data in their public
+section. For example:
+
+.. code:: yaml
+
+   public:
+     cpe:
+       product: gnutls
+       vendor: gnu
+       version: '1.0'
+
+This data will be set in the ``x-cpe`` field of the entry.
+
+If not present, ``product`` will be automatically be inferred from the
+name of the element.
+
+When using the `Source Provenance API`_, version guessing is handled as
+explained in the BuildStream documentation. Otherwise, this plugin implements
+its own version guessing from commit for git and from basename of URL for
+archives. See below for details.
+
+Version guessing
+****************
 
 The default version regular expression is ``\\d+\\.\\d+(?:\\.\\d+)?`` (2 or 3
-numerical components separated by dots). It is possible to
-change the version regular expression with field ``version-match``.
+numerical components separated by dots). It is possible to change the version
+regular expression with public data field ``version-match`` under the ``cpe``
+domain. Please note that this only applies when not using Source Provenance
+API.
 
 The version regular exression must follow Python regular expression
 syntax.  A version regular expression with no group will match exactly
