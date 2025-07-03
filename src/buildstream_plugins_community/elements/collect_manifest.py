@@ -301,6 +301,9 @@ class CollectManifestElement(Element):
         modules = []
         # New style manifest. They are only available with bst 2.5, and can be
         # disabled in the configuration to keep compatibility with old bst
+        # When disabled or otherwise not available, each element is replaced
+        # with `None` so as to keep the same number of elements as the `modules`
+        # variable above
         element_infos = []
 
         for top_dep in self.dependencies(recurse=False):
@@ -314,22 +317,21 @@ class CollectManifestElement(Element):
 
                     manifest_len = len(import_manifest["modules"])
 
-                    if self.source_provenance:
-                        if import_infos:
-                            import_infos = import_infos.strip_node_info()
+                    if self.source_provenance and import_infos:
+                        import_infos = import_infos.strip_node_info()
 
-                            assert (
-                                len(import_infos["element-infos"])
-                                == manifest_len
-                            )
-                            element_infos.extend(import_infos["element-infos"])
-                        else:
+                        assert (
+                            len(import_infos["element-infos"]) == manifest_len
+                        )
+                        element_infos.extend(import_infos["element-infos"])
+                    else:
+                        if self.source_provenance:
                             self.warn(
                                 f'Dependency "{dep.name}" from project "{dep.project_name}"'
                                 " doesn't use the source provenance API",
                                 warning_token="legacy-manifest",
                             )
-                            element_infos.extend([None] * manifest_len)
+                        element_infos.extend([None] * manifest_len)
                 else:
                     cpe = self.extract_cpe(dep)
                     infos, sources = self.extract_sources(dep)
@@ -349,6 +351,8 @@ class CollectManifestElement(Element):
                                 "source-infos": infos,
                             }
                         )
+                    else:
+                        element_infos.append(None)
 
         manifest = {
             "//NOTE": (
