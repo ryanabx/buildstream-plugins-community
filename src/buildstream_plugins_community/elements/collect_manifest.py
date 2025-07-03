@@ -195,7 +195,7 @@ class CollectManifestElement(Element):
 
         spdx_info = node.get_mapping("spdx-info", {})
         spdx_info.validate_keys(
-            ["creators", "data-license", "doc-namespace", "name"]
+            ["creators", "created", "data-license", "doc-namespace", "name"]
         )
         self.spdx_creators = spdx_info.get_str_list("creators", None)
         self.spdx_created_timestamp = spdx_info.get_int("created", None)
