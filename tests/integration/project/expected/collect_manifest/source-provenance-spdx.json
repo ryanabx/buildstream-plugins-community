@@ -1,0 +1,477 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "packages": [
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-0",
+      "filesAnalyzed": false,
+      "name": "cryptography",
+      "downloadLocation": "https://github.com/pyca/cryptography.git",
+      "versionInfo": "3e53a233b65123d2a836b58ccdc427ed5207f92b",
+      "sourceInfo": "git_repo"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-1",
+      "filesAnalyzed": false,
+      "name": "asn1",
+      "downloadLocation": "https://static.crates.io/crates/asn1/asn1-0.21.3.crate",
+      "versionInfo": "0.21.3",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-10",
+      "filesAnalyzed": false,
+      "name": "heck",
+      "downloadLocation": "https://static.crates.io/crates/heck/heck-0.5.0.crate",
+      "versionInfo": "0.5.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-11",
+      "filesAnalyzed": false,
+      "name": "indoc",
+      "downloadLocation": "https://static.crates.io/crates/indoc/indoc-2.0.6.crate",
+      "versionInfo": "2.0.6",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-12",
+      "filesAnalyzed": false,
+      "name": "itoa",
+      "downloadLocation": "https://static.crates.io/crates/itoa/itoa-1.0.15.crate",
+      "versionInfo": "1.0.15",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-13",
+      "filesAnalyzed": false,
+      "name": "libc",
+      "downloadLocation": "https://static.crates.io/crates/libc/libc-0.2.172.crate",
+      "versionInfo": "0.2.172",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-14",
+      "filesAnalyzed": false,
+      "name": "memoffset",
+      "downloadLocation": "https://static.crates.io/crates/memoffset/memoffset-0.9.1.crate",
+      "versionInfo": "0.9.1",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-15",
+      "filesAnalyzed": false,
+      "name": "once_cell",
+      "downloadLocation": "https://static.crates.io/crates/once_cell/once_cell-1.21.3.crate",
+      "versionInfo": "1.21.3",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-16",
+      "filesAnalyzed": false,
+      "name": "openssl",
+      "downloadLocation": "https://static.crates.io/crates/openssl/openssl-0.10.72.crate",
+      "versionInfo": "0.10.72",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-17",
+      "filesAnalyzed": false,
+      "name": "openssl-macros",
+      "downloadLocation": "https://static.crates.io/crates/openssl-macros/openssl-macros-0.1.1.crate",
+      "versionInfo": "0.1.1",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-18",
+      "filesAnalyzed": false,
+      "name": "openssl-sys",
+      "downloadLocation": "https://static.crates.io/crates/openssl-sys/openssl-sys-0.9.108.crate",
+      "versionInfo": "0.9.108",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-19",
+      "filesAnalyzed": false,
+      "name": "pem",
+      "downloadLocation": "https://static.crates.io/crates/pem/pem-3.0.5.crate",
+      "versionInfo": "3.0.5",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-2",
+      "filesAnalyzed": false,
+      "name": "asn1_derive",
+      "downloadLocation": "https://static.crates.io/crates/asn1_derive/asn1_derive-0.21.3.crate",
+      "versionInfo": "0.21.3",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-20",
+      "filesAnalyzed": false,
+      "name": "pkg-config",
+      "downloadLocation": "https://static.crates.io/crates/pkg-config/pkg-config-0.3.32.crate",
+      "versionInfo": "0.3.32",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-21",
+      "filesAnalyzed": false,
+      "name": "portable-atomic",
+      "downloadLocation": "https://static.crates.io/crates/portable-atomic/portable-atomic-1.11.0.crate",
+      "versionInfo": "1.11.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-22",
+      "filesAnalyzed": false,
+      "name": "proc-macro2",
+      "downloadLocation": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.95.crate",
+      "versionInfo": "1.0.95",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-23",
+      "filesAnalyzed": false,
+      "name": "pyo3",
+      "downloadLocation": "https://static.crates.io/crates/pyo3/pyo3-0.25.0.crate",
+      "versionInfo": "0.25.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-24",
+      "filesAnalyzed": false,
+      "name": "pyo3-build-config",
+      "downloadLocation": "https://static.crates.io/crates/pyo3-build-config/pyo3-build-config-0.25.0.crate",
+      "versionInfo": "0.25.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-25",
+      "filesAnalyzed": false,
+      "name": "pyo3-ffi",
+      "downloadLocation": "https://static.crates.io/crates/pyo3-ffi/pyo3-ffi-0.25.0.crate",
+      "versionInfo": "0.25.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-26",
+      "filesAnalyzed": false,
+      "name": "pyo3-macros",
+      "downloadLocation": "https://static.crates.io/crates/pyo3-macros/pyo3-macros-0.25.0.crate",
+      "versionInfo": "0.25.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-27",
+      "filesAnalyzed": false,
+      "name": "pyo3-macros-backend",
+      "downloadLocation": "https://static.crates.io/crates/pyo3-macros-backend/pyo3-macros-backend-0.25.0.crate",
+      "versionInfo": "0.25.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-28",
+      "filesAnalyzed": false,
+      "name": "quote",
+      "downloadLocation": "https://static.crates.io/crates/quote/quote-1.0.40.crate",
+      "versionInfo": "1.0.40",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-29",
+      "filesAnalyzed": false,
+      "name": "self_cell",
+      "downloadLocation": "https://static.crates.io/crates/self_cell/self_cell-1.2.0.crate",
+      "versionInfo": "1.2.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-3",
+      "filesAnalyzed": false,
+      "name": "autocfg",
+      "downloadLocation": "https://static.crates.io/crates/autocfg/autocfg-1.4.0.crate",
+      "versionInfo": "1.4.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-30",
+      "filesAnalyzed": false,
+      "name": "shlex",
+      "downloadLocation": "https://static.crates.io/crates/shlex/shlex-1.3.0.crate",
+      "versionInfo": "1.3.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-31",
+      "filesAnalyzed": false,
+      "name": "syn",
+      "downloadLocation": "https://static.crates.io/crates/syn/syn-2.0.101.crate",
+      "versionInfo": "2.0.101",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-32",
+      "filesAnalyzed": false,
+      "name": "target-lexicon",
+      "downloadLocation": "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.2.crate",
+      "versionInfo": "0.13.2",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-33",
+      "filesAnalyzed": false,
+      "name": "unicode-ident",
+      "downloadLocation": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.18.crate",
+      "versionInfo": "1.0.18",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-34",
+      "filesAnalyzed": false,
+      "name": "unindent",
+      "downloadLocation": "https://static.crates.io/crates/unindent/unindent-0.2.4.crate",
+      "versionInfo": "0.2.4",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-35",
+      "filesAnalyzed": false,
+      "name": "vcpkg",
+      "downloadLocation": "https://static.crates.io/crates/vcpkg/vcpkg-0.2.15.crate",
+      "versionInfo": "0.2.15",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-4",
+      "filesAnalyzed": false,
+      "name": "base64",
+      "downloadLocation": "https://static.crates.io/crates/base64/base64-0.22.1.crate",
+      "versionInfo": "0.22.1",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-5",
+      "filesAnalyzed": false,
+      "name": "bitflags",
+      "downloadLocation": "https://static.crates.io/crates/bitflags/bitflags-2.9.1.crate",
+      "versionInfo": "2.9.1",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-6",
+      "filesAnalyzed": false,
+      "name": "cc",
+      "downloadLocation": "https://static.crates.io/crates/cc/cc-1.2.23.crate",
+      "versionInfo": "1.2.23",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-7",
+      "filesAnalyzed": false,
+      "name": "cfg-if",
+      "downloadLocation": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.0.crate",
+      "versionInfo": "1.0.0",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-8",
+      "filesAnalyzed": false,
+      "name": "foreign-types",
+      "downloadLocation": "https://static.crates.io/crates/foreign-types/foreign-types-0.3.2.crate",
+      "versionInfo": "0.3.2",
+      "sourceInfo": "cargo2"
+    },
+    {
+      "SPDXID": "SPDXRef-test-collect_manifest-components-python3-cryptography-9",
+      "filesAnalyzed": false,
+      "name": "foreign-types-shared",
+      "downloadLocation": "https://static.crates.io/crates/foreign-types-shared/foreign-types-shared-0.1.1.crate",
+      "versionInfo": "0.1.1",
+      "sourceInfo": "cargo2"
+    }
+  ],
+  "relationships": [
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-0"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-1"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-10"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-11"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-12"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-13"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-14"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-15"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-16"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-17"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-18"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-19"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-2"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-20"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-21"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-22"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-23"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-24"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-25"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-26"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-27"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-28"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-29"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-3"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-30"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-31"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-32"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-33"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-34"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-35"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-4"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-5"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-6"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-7"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-8"
+    },
+    {
+      "spdxElementId": "SPDXRef-DOCUMENT",
+      "relationshipType": "DESCRIBES",
+      "relatedSpdxElement": "SPDXRef-test-collect_manifest-components-python3-cryptography-9"
+    }
+  ],
+  "creationInfo": {}
+}
