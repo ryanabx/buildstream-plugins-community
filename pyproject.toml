@@ -28,7 +28,7 @@ Repository = "https://gitlab.com/BuildStream/buildstream-plugins-community"
 universal = true
 
 [tool.setuptools.packages.find]
-where = ["src"] 
+where = ["src"]
 
 [project.optional-dependencies]
 bazel = ["requests"]
@@ -57,6 +57,7 @@ pyproject = "buildstream_plugins_community.elments.pyproject"
 
 [project.entry-points."buildstream.plugins.sources"]
 bazel_source = "buildstream_plugins_community.sources.bazel_source"
+bazel_file = "buildstream_plugins_community.sources.bazel_file"
 cargo2 = "buildstream_plugins_community.sources.cargo2"
 gen_cargo_lock = "buildstream_plugins_community.sources.gen_cargo_lock"
 cpan = "buildstream_plugins_community.sources.cpan"
