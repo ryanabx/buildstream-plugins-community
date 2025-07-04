@@ -1,9 +1,13 @@
 kind: import
 
+
+variables:
+  test-variable: 1
+
 public:
   bst:
     integration-commands:
-    - foo
+    - foo %{test-variable}
     - bar
 
 sources:
