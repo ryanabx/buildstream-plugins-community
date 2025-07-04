@@ -32,7 +32,7 @@ from . import list_dir_contents
 
 DATA_DIR = os.path.join(
     os.path.dirname(os.path.realpath(__file__)),
-    "bazel2",
+    "bazel_file",
 )
 
 SHA256SUM = "b6256f29acb66e58da643724097190f4db524397541e4e0fd59e63f2eae0df48"
