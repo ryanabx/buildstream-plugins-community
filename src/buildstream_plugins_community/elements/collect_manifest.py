@@ -412,12 +412,13 @@ class CollectManifestElement(Element):
 
     def generate_spdx(self, modules, element_infos):
         packages = []
+        files = []
         assert len(modules) == len(element_infos)
         for module, elem_info in zip(modules, element_infos):
             if self.source_provenance and elem_info is not None:
-                packages.extend(self.generate_spdx_for_element(elem_info))
+                self.generate_spdx_for_element(packages, files, elem_info)
             else:
-                packages.extend(self.generate_spdx_for_module(module))
+                self.generate_spdx_for_module(packages, files, module)
 
         relationships = []
         for package in packages:
@@ -470,14 +471,12 @@ class CollectManifestElement(Element):
 
         return spdx
 
-    def generate_spdx_for_module(self, module):
+    def generate_spdx_for_module(self, packages, files, module):
         """
-        Generate SPDX package information from the passed-in module, which is an
+        Generate SPDX package/file information from the passed-in module, which is an
         entry from an old style manifest (before the introduction of the source
         provenance API)
         """
-        packages = []
-
         name = module["name"]
         cpe = module["x-cpe"]
         sources = module["sources"]
@@ -503,6 +502,12 @@ class CollectManifestElement(Element):
                 "name": package_name,
             }
 
+            file = None
+            if source["kind"].startswith("patch"):
+                file = {
+                    "SPDXID": f"SPDXRef-{name.replace('/', '-')}-{idx}",
+                }
+
             if "url" in source:
                 # FIXME: Make `downloadLocation` use SPDX URL format for packages.
                 package["downloadLocation"] = source["url"]
@@ -513,17 +518,17 @@ class CollectManifestElement(Element):
             if "type" in source:
                 package["sourceInfo"] = source["type"]
 
+            if file:
+                file["fileName"] = os.path.basename(source["url"])
+                files.append(file)
+
             packages.append(package)
 
-        return packages
-
-    def generate_spdx_for_element(self, elem_info):
+    def generate_spdx_for_element(self, packages, files, elem_info):
         """
-        Generate SPDX package information from the passed-in module, which is an
+        Generate SPDX package/file information from the passed-in module, which is an
         entry from a new style manifest (using the source provenance API)
         """
-        packages = []
-
         name = elem_info["name"]
         project_name = elem_info["project-name"]
         sources = elem_info["source-infos"]
@@ -539,6 +544,12 @@ class CollectManifestElement(Element):
                 "name": package_name,
             }
 
+            file = None
+            if source["kind"].startswith("patch"):
+                file = {
+                    "SPDXID": f"SPDXRef-{project_name}-{name}-{idx}",
+                }
+
             package["downloadLocation"] = source["url"]
             if "version-guess" in source:
                 package["versionInfo"] = source["version-guess"]
@@ -547,9 +558,11 @@ class CollectManifestElement(Element):
 
             package["sourceInfo"] = source["kind"]
 
-            packages.append(package)
+            if file:
+                file["fileName"] = os.path.basename(source["url"])
+                files.append(file)
 
-        return packages
+            packages.append(package)
 
 
 class OutputType(Enum):
@@ -742,7 +755,6 @@ def extract_package_name(element, source_info):
     elif source_info["medium"] == "local" and source_info["kind"].startswith(
         "patch"
     ):
-        # FIXME: these should be handled as files rather than packages
         return None
     elif source_info["medium"] == "local":
         return basename
