@@ -78,7 +78,8 @@ def collect_objects(mirror, commit, base, trees_only):
     else:
         excluded = {commit for commit in base.parents if commit in mirror}
         commits = {
-            entry.commit for entry in mirror.get_walker(commit.id, excluded)
+            entry.commit
+            for entry in mirror.get_walker(commit.id, exclude=excluded)
         }
 
     # All the tree objects. `git log .` and `git describe --dirty` need them
