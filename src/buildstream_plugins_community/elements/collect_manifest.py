@@ -368,7 +368,7 @@ class CollectManifestElement(Element):
         # Serialize source provenance info to put into public data
         if self.source_provenance:
             for elem_info in element_infos:
-                if elem_info is not None:
+                if elem_info is None:
                     continue
                 source_infos = elem_info["source-infos"]
                 if any(isinstance(info, SourceInfo) for info in source_infos):
