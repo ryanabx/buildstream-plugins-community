@@ -476,11 +476,23 @@ class CollectManifestElement(Element):
         sources = module["sources"]
 
         for idx, source in enumerate(sources):
+            package_name = None
+            if "url" in source:
+                package_name = extract_package_name(
+                    {
+                        "url": source["url"],
+                        "medium": source["type"],
+                    }
+                )
+
+            if package_name is None:
+                package_name = name
+
             package = {
                 "SPDXID": f"SPDXRef-{name.replace('/', '-')}-{idx}",
                 "comment": f"Product: {cpe['product']}",
                 "filesAnalyzed": False,
-                "name": name,
+                "name": package_name,
             }
 
             if "url" in source:
@@ -509,10 +521,14 @@ class CollectManifestElement(Element):
         sources = elem_info["source-infos"]
 
         for idx, source in enumerate(sources):
+            package_name = extract_package_name(source)
+            if not package_name:
+                package_name = name
+
             package = {
                 "SPDXID": f"SPDXRef-{project_name}-{name}-{idx}",
                 "filesAnalyzed": False,
-                "name": name,
+                "name": package_name,
             }
 
             package["downloadLocation"] = source["url"]
@@ -694,6 +710,38 @@ def convert_source_locations(element, source_infos):
         source_locations.append(source_location)
 
     return source_locations
+
+
+def extract_package_name(source_info):
+    basename = os.path.basename(source_info["url"])
+
+    if (
+        "extra-data" in source_info
+        and "crate-name" in source_info["extra-data"]
+    ):
+        return source_info["extra-data"]["crate-name"]
+
+    if source_info["medium"] == "git":
+        if basename.endswith(".git"):
+            return basename[: -len(".git")]
+        return basename
+    elif source_info["medium"] in ("remote-file", "archive"):
+        stem = re.split(r"\.(tar|tgz|tbz|zip|crate)", basename)[0]
+        package = re.split("[-_][0-9]", stem)[0]
+        return package
+    elif source_info["medium"] == "local" and source_info["kind"].startswith(
+        "patch"
+    ):
+        # FIXME: these should be handled as files rather than packages
+        return None
+    elif source_info["medium"] == "local":
+        return basename
+    else:
+        raise ElementError(
+            "Can't extract a package name from source info {}".format(
+                source_info
+            )
+        )
 
 
 def setup():
