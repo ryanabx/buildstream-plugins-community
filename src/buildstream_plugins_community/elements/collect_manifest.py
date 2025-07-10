@@ -429,11 +429,18 @@ class CollectManifestElement(Element):
                 }
             )
 
+        def relationship_sort_key(relationship):
+            return (
+                relationship["spdxElementId"],
+                relationship["relatedSpdxElement"],
+                relationship["relationshipType"],
+            )
+
         spdx = {
             "SPDXID": "SPDXRef-DOCUMENT",
             "spdxVersion": "SPDX-2.3",
-            "packages": packages,
-            "relationships": relationships,
+            "packages": sorted(packages, key=lambda pkg: pkg["SPDXID"]),
+            "relationships": sorted(relationships, key=relationship_sort_key),
         }
 
         creation_info = spdx["creationInfo"] = {}
