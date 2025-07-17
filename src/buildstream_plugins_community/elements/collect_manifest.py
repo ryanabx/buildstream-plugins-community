@@ -486,10 +486,11 @@ class CollectManifestElement(Element):
             package_name = None
             if "url" in source:
                 package_name = extract_package_name(
+                    self,
                     {
                         "url": source["url"],
                         "medium": source["type"],
-                    }
+                    },
                 )
 
             if package_name is None:
@@ -528,7 +529,7 @@ class CollectManifestElement(Element):
         sources = elem_info["source-infos"]
 
         for idx, source in enumerate(sources):
-            package_name = extract_package_name(source)
+            package_name = extract_package_name(self, source)
             if not package_name:
                 package_name = name
 
@@ -710,16 +711,18 @@ def convert_source_locations(element, source_infos):
                 "sha256": source_info.version,
             }
         else:
-            raise ElementError(
-                f"Unsupported source info medium {source_info.medium}"
+            element.warn(
+                f"Unsupported source info medium {source_info.medium}",
+                warning_token="unsupported-source-info",
             )
+            source_location = None
 
         source_locations.append(source_location)
 
     return source_locations
 
 
-def extract_package_name(source_info):
+def extract_package_name(element, source_info):
     basename = os.path.basename(source_info["url"])
 
     if (
@@ -744,11 +747,11 @@ def extract_package_name(source_info):
     elif source_info["medium"] == "local":
         return basename
     else:
-        raise ElementError(
-            "Can't extract a package name from source info {}".format(
-                source_info
-            )
+        element.warn(
+            f"Can't extract a package name from source info {source_info}",
+            warning_token="unsupported-source-info",
         )
+        return None
 
 
 def setup():
