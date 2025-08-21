@@ -544,6 +544,19 @@ def get_full_sha(source, url, short_sha):
         if result:
             return result
 
+        source.status(f"Commit {short_sha} not found, checking remote refs")
+        try:
+            remote_refs = client.get_refs(path)
+        except CONNECTION_ERRORS as exc:
+            raise SourceError(f"Failed to track {url}") from exc
+
+        if remote_refs:
+            for _, sha in remote_refs.items():
+                sha_str = sha.decode()
+                if sha_str and sha_str.startswith(short_sha):
+                    source.status(f"Tracked {short_sha}: {sha_str}")
+                    return sha_str
+
     raise SourceError(f"Failed to find {short_sha} from {url}")
 
 
