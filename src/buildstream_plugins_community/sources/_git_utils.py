@@ -528,15 +528,21 @@ def get_full_sha(source, url, short_sha):
 
     lock = make_lock(mirror_dir)
 
-    with lock, init_repo(mirror_dir) as repo:
-        client, path = get_authenticated_transport_and_path(url)
-        client.fetch(path, repo)
-
+    def find_commit_in_repo(repo, short_sha):
         for candidate in repo.object_store:
             candidate = candidate.decode()
             if candidate.startswith(short_sha):
                 source.status(f"Tracked {short_sha}: {candidate}")
                 return candidate
+        return None
+
+    with lock, init_repo(mirror_dir) as repo:
+        client, path = get_authenticated_transport_and_path(url)
+        client.fetch(path, repo)
+
+        result = find_commit_in_repo(repo, short_sha)
+        if result:
+            return result
 
     raise SourceError(f"Failed to find {short_sha} from {url}")
 
