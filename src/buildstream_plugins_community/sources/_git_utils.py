@@ -30,6 +30,7 @@ from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
 from dulwich.errors import GitProtocolError, NotGitRepository
+from dulwich.protocol import DEPTH_INFINITE
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
 from urllib3 import PoolManager, Timeout
 from urllib3.exceptions import HTTPError
@@ -556,6 +557,13 @@ def get_full_sha(source, url, short_sha):
                 if sha_str and sha_str.startswith(short_sha):
                     source.status(f"Tracked {short_sha}: {sha_str}")
                     return sha_str
+
+        source.status(f"Refetching with full depth to find {short_sha}")
+        client.fetch(path, repo, depth=DEPTH_INFINITE)
+
+        result = find_commit_in_repo(repo, short_sha)
+        if result:
+            return result
 
     raise SourceError(f"Failed to find {short_sha} from {url}")
 
