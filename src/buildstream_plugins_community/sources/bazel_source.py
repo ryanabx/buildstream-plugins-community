@@ -54,7 +54,7 @@ The default configuration is:
 
 .. code:: yaml
 
-   # Specify the bazel kind
+   # Specify the bazel_source kind
    kind: bazel_source
 
    # Specify the path to the workspace directory
