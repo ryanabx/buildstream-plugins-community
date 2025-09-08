@@ -75,7 +75,8 @@ The default configuration is:
    # NOTE: This option only has an effect if host bazel is allowed as a
    #       fallback
    #
-   targets: '//...'
+   targets:
+   - '//...'
 
    # The SHA256 of the repository resolved file. This is not used when
    # falling back to host bazel due to non-determinism.
