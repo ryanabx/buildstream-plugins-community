@@ -18,9 +18,6 @@
 #        Thomas Coldrick <thomas.coldrick@codethink.co.uk>
 
 """
-bazel - stage bazel external dependencies
-=========================================
-
 .. note::
     This plugin is deprecated in favour of the `bazel_file <./bazel_file.html>`_
     plugin which is a redesigned and improved version of this plugin. It is

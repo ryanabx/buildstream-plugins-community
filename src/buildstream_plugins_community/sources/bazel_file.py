@@ -14,9 +14,6 @@
 #  Authors:
 #        Harry Sarson <harry.sarson@codethink.co.uk>
 """
-bazel_file - stage files for use by bazel
-=========================================
-
 This source plugin downloads a file and makes it available in a bazel project by
 staging it into a repository cache.
 

@@ -18,9 +18,6 @@
 #  Authors:
 #        Thomas Coldrick <thomas.coldrick@codethink.co.uk>
 """
-BazelElement - Element plugin for Bazel builds
-================================================
-
 BuildElement implementation for bazel builds. This plugin should be
 sufficiently powerful to build any bazel project, provided it is
 combined with a `BazelSource` source transform plugin to fetch any external
