@@ -18,15 +18,15 @@
 #  Authors:
 #        Thomas Coldrick <thomas.coldrick@codethink.co.uk>
 """
-BuildElement implementation for bazel builds. This plugin should be
-sufficiently powerful to build any bazel project, provided it is
-combined with sources to fetch any external bazel dependencies.
+BuildElement implementation for Bazel builds. This plugin should be
+sufficiently powerful to build any Bazel project, provided it is
+combined with sources to fetch any external Bazel dependencies.
 
-This plugin really just provides a nice way to run bazel, with overwriteable
+This plugin really just provides a nice way to run Bazel, with overwriteable
 variables you can use to add options. Some sensible looking defaults have
 been set, which can be overridden using specific variables.
 
-Most importantly, you should specify the *target* variable with the bazel
+Most importantly, you should specify the *target* variable with the Bazel
 target you wish to build, e.g. ``//foo:bar``.
 
 .. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
