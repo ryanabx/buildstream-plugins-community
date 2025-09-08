@@ -42,10 +42,11 @@ as we lose the ability to check SHAs, and also people using your project will
 have to have bazel installed. Due to this potential flakiness, using the host
 bazel will likely cause many warnings.
 
-This plugin works by parsing the repository resolved file and downloading
-any sources into a "distdir" that can be used in the build by passing the
-`--distdir` option to `bazel build`. This is done automatically by the
-BazelElement plugin (by default).
+This plugin works by parsing the repository resolved file and downloading any
+sources into a "distdir" at ``_bst_distdir`` that can be used in the build
+by passing the ``--distdir=_bst_distdir`` option to ``bazel build``. This
+is done automatically by the `bazel_build <../elements/bazel_build.html>`_
+plugin (by default).
 
 The default configuration is:
 
