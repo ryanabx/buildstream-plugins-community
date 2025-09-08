@@ -51,7 +51,7 @@ The default canonical_id used by Bazel is the list of URLs specified in Bazel
 concatenated together using a space character to separate each URL (see
 `source`_). So for a Bazel snippet that looks like:
 
-.. code::python
+.. code:: python
 
     http_archive(
         name = "...",
