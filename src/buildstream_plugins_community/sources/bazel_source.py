@@ -36,7 +36,7 @@ This option is available for all versions of Bazel `up to 9.0`__.
 __ https://github.com/bazelbuild/bazel/commit/7898334e92bd78133a9a1fa4a22b1f3c9a9034de.
 
 If the upstream bazel project does not provide such a repository file, one may
-be introduced as a `local` or `patch` source. Failing that the plugin can be
+be introduced as a *local* or *patch* source. Failing that the plugin can be
 configured to fall back to a bazel on the host. Doing this is not recommended
 as we lose the ability to check SHAs, and also people using your project will
 have to have bazel installed. Due to this potential flakiness, using the host

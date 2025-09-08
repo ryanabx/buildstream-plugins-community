@@ -26,8 +26,8 @@ This plugin really just provides a nice way to run bazel, with overwriteable
 variables you can use to add options. Some sensible looking defaults have
 been set, which can be overridden using specific variables.
 
-Most importantly, you should specify the `target` variable with the bazel
-target you wish to build, e.g. `//foo:bar`.
+Most importantly, you should specify the *target* variable with the bazel
+target you wish to build, e.g. ``//foo:bar``.
 
 .. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
      :language: yaml
