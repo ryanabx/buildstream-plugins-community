@@ -20,14 +20,7 @@
 """
 BuildElement implementation for bazel builds. This plugin should be
 sufficiently powerful to build any bazel project, provided it is
-combined with a `BazelSource` source transform plugin to fetch any external
-bazel dependencies.
-
-To use this plugin, add a source for your bazel project upstream, as well as
-a `BazelSource` plugin. The source requires a "repository resolved" file in
-the bazel workspace, this can be provided in the upstream project, or via a
-`local` or `patch` source. This resolved file must have been generated for the
-targets you wish to build, otherwise there may be missing dependencies.
+combined with sources to fetch any external bazel dependencies.
 
 This plugin really just provides a nice way to run bazel, with overwriteable
 variables you can use to add options. Some sensible looking defaults have
@@ -35,8 +28,6 @@ been set, which can be overridden using specific variables.
 
 Most importantly, you should specify the `target` variable with the bazel
 target you wish to build, e.g. `//foo:bar`.
-
-Here is the default configuration for the `bazel` element
 
 .. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
      :language: yaml
