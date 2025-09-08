@@ -15,7 +15,11 @@
 #        Harry Sarson <harry.sarson@codethink.co.uk>
 """
 This source plugin downloads a file and makes it available in a Bazel project by
-staging it into a repository cache.
+staging it into a fake repository cache.
+
+The cache path is ``_bst_repository_cache``. You can instruct Bazel to use it
+with the ``--repository_cache=_bst_repository_cache`` command line option. This
+is done by the `bazel_build <../elements/bazel_build.html>`_ plugin by default.
 
 **Usage:**
 
