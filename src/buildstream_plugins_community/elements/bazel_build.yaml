@@ -1,4 +1,4 @@
-# Bazel default configuration
+# bazel_build default configuration
 
 variables:
 
