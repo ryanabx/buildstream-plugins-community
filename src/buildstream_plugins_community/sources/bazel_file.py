@@ -51,8 +51,12 @@ is done by the `bazel_build <../elements/bazel_build.html>`_ plugin by default.
 
 **Canonical IDs:**
 
-The default canonical_id used by Bazel is the list of URLs specified in Bazel
-concatenated together using a space character to separate each URL (see
+Repository cache entries can have one or more canonical IDs which encode the
+parameters used to download that file. Bazel won't read an entry from the cache
+unless one of its canonical IDs matches the current fetch attempt.
+
+The default canonical ID Bazel uses for a file is the list of URLs specified in
+Bazel concatenated together using a space character to separate each URL (see
 `source`_). So for a Bazel snippet that looks like:
 
 .. code:: python
@@ -69,13 +73,9 @@ concatenated together using a space character to separate each URL (see
 The canonical_id would be
 ``"https://example2.com/thing1.tgz https://example1.com/thing2.tgz"``.
 
-The  ``canonical_ids`` key is a list, it is possible to associate multiple
-canonical_ids with each source. When buildstream constructs the
-repository_cache, it will add a canonical_id marker file for each of the
-canonical_ids set. When downloading files, Bazel checks if the canonical_id
-that it calculates matches any of the canonical_id marker files in the
-repository cache created by buildstream. Use multiple canonical IDs if there are
-multiple Bazel external repository which need to download the same file.
+The ``canonical_ids`` key is a list since it is possible to associate multiple
+canonical IDs with each source, such as when multiple Bazel external
+repositories download the same file with different URL lists.
 
 You can stop Bazel checking canonical IDs for ``http_archive`` and similar rules
 using ``BAZEL_HTTP_RULES_URLS_AS_DEFAULT_CANONICAL_ID=0``. Without canonical ID
