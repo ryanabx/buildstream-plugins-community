@@ -29,6 +29,29 @@ been set, which can be overridden using specific variables.
 Most importantly, you should specify the *target* variable with the Bazel
 target you wish to build, e.g. ``//foo:bar``.
 
+**Retrieving sources**
+
+Bazel expects to do all downloads itself, so to use it in BuildStream you need
+to provide it with sources in the locations it expects.
+
+The main way to do this is with the `bazel_file`__ source plugin, which stages
+a file in a fake Bazel repository cache.
+
+__ ../sources/bazel_file.html
+
+Unfortunately though, there is no way to list all the sources needed by a Bazel
+project. You have to manually attempt to build, see if you get an error, add the
+file, and repeat until the build succeeds.
+
+In bzlmod projects, one significant source of downloads are the module metadata
+files from the registries. You can avoid having to download all of those
+separately by downloading an entire registry and then passing it to Bazel with
+``--registry``. For example, you can add the `Bazel Central Registry`__ as a
+source and then provide it to Bazel with
+``--registry=file://%{build-root}/bazel-central-registry``.
+
+__ https://github.com/bazelbuild/bazel-central-registry
+
 .. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
      :language: yaml
 """
