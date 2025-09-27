@@ -53,7 +53,7 @@ makemaker = "buildstream_plugins_community.elements.makemaker"
 modulebuild = "buildstream_plugins_community.elements.modulebuild"
 qmake = "buildstream_plugins_community.elements.qmake"
 snap_image = "buildstream_plugins_community.elements.snap_image"
-pyproject = "buildstream_plugins_community.elments.pyproject"
+pyproject = "buildstream_plugins_community.elements.pyproject"
 
 [project.entry-points."buildstream.plugins.sources"]
 bazel_source = "buildstream_plugins_community.sources.bazel_source"
