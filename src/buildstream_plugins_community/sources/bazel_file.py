@@ -14,11 +14,12 @@
 #  Authors:
 #        Harry Sarson <harry.sarson@codethink.co.uk>
 """
-bazel_file - stage files for use by bazel
-=========================================
+This source plugin downloads a file and makes it available in a Bazel project by
+staging it into a fake repository cache.
 
-This source plugin downloads a file and makes it available in a bazel project by
-staging it into a repository cache.
+The cache path is ``_bst_repository_cache``. You can instruct Bazel to use it
+with the ``--repository_cache=_bst_repository_cache`` command line option. This
+is done by the `bazel_build <../elements/bazel_build.html>`_ plugin by default.
 
 **Usage:**
 
@@ -35,8 +36,8 @@ staging it into a repository cache.
    # Specify the ref. It's a sha256sum of the file you download.
    ref: 6c9f6f68a131ec6381da82f2bff978083ed7f4f7991d931bfa767b7965ebc94b
 
-   # Specify a set of canonical ids. Some bazel downloads set canonical ids and
-   # bazel will only use an entry in the repository cache if one of the
+   # Specify a set of canonical ids. Some Bazel downloads set canonical ids and
+   # Bazel will only use an entry in the repository cache if one of the
    # canonicals ids for that entry has the matches.
    canonical_ids: []
 
@@ -50,11 +51,15 @@ staging it into a repository cache.
 
 **Canonical IDs:**
 
-The default canonical_id used by bazel is the list of URLs specified in bazel
-concatenated together using a space character to separate each URL (see
-`source`_). So for a bazel snippet that looks like:
+Repository cache entries can have one or more canonical IDs which encode the
+parameters used to download that file. Bazel won't read an entry from the cache
+unless one of its canonical IDs matches the current fetch attempt.
 
-.. code::python
+The default canonical ID Bazel uses for a file is the list of URLs specified in
+Bazel concatenated together using a space character to separate each URL (see
+`source`_). So for a Bazel snippet that looks like:
+
+.. code:: python
 
     http_archive(
         name = "...",
@@ -68,17 +73,13 @@ concatenated together using a space character to separate each URL (see
 The canonical_id would be
 ``"https://example2.com/thing1.tgz https://example1.com/thing2.tgz"``.
 
-The  ``canonical_ids`` key is a list, it is possible to associate multiple
-canonical_ids with each source. When buildstream constructs the
-repository_cache, it will add a canonical_id marker file for each of the
-canonical_ids set. When downloading files, bazel checks if the canonical_id
-that it calculates matches any of the canonical_id marker files in the
-repository cache created by buildstream. Use multiple canonical IDs if there are
-multiple bazel external repository which need to download the same file.
+The ``canonical_ids`` key is a list since it is possible to associate multiple
+canonical IDs with each source, such as when multiple Bazel external
+repositories download the same file with different URL lists.
 
-You can stop bazel checking canonical IDs for ``http_archive`` and similar rules
+You can stop Bazel checking canonical IDs for ``http_archive`` and similar rules
 using ``BAZEL_HTTP_RULES_URLS_AS_DEFAULT_CANONICAL_ID=0``. Without canonical ID
-checking bazel will use files in the repository cache provided they have the
+checking Bazel will use files in the repository cache provided they have the
 correct checksum.
 
 .. _source: https://github.com/bazelbuild/bazel/blob/6052ad65e4185f19944e5138e9b70f6a4eaf9e76/tools/build_defs/repo/cache.bzl#L71

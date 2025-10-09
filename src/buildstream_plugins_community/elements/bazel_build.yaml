@@ -1,4 +1,4 @@
-# Bazel default configuration
+# bazel_build default configuration
 
 variables:
 
@@ -43,7 +43,7 @@ config:
 
   # Commands for configuring the software
   #
-  # We leave these blank, as bazel has no fixed way to 
+  # We leave these blank, as Bazel has no fixed way to
   # configure software
   #
   configure-commands: []
@@ -57,12 +57,12 @@ config:
   # Commands for installing the software into a
   # destination folder
   #
-  # We leave these blank as bazel has no fixed way to
+  # We leave these blank as Bazel has no fixed way to
   # install software
   #
   install-commands: []
 
-  # We shouldn't need strip commands, as bazel should
+  # We shouldn't need strip commands, as Bazel should
   # strip binaries if told
   #
   strip-commands: []

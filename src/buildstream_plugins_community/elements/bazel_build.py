@@ -18,28 +18,39 @@
 #  Authors:
 #        Thomas Coldrick <thomas.coldrick@codethink.co.uk>
 """
-BazelElement - Element plugin for Bazel builds
-================================================
+BuildElement implementation for Bazel builds. This plugin should be
+sufficiently powerful to build any Bazel project, provided it is
+combined with sources to fetch any external Bazel dependencies.
 
-BuildElement implementation for bazel builds. This plugin should be
-sufficiently powerful to build any bazel project, provided it is
-combined with a `BazelSource` source transform plugin to fetch any external
-bazel dependencies.
-
-To use this plugin, add a source for your bazel project upstream, as well as
-a `BazelSource` plugin. The source requires a "repository resolved" file in
-the bazel workspace, this can be provided in the upstream project, or via a
-`local` or `patch` source. This resolved file must have been generated for the
-targets you wish to build, otherwise there may be missing dependencies.
-
-This plugin really just provides a nice way to run bazel, with overwriteable
+This plugin really just provides a nice way to run Bazel, with overwriteable
 variables you can use to add options. Some sensible looking defaults have
 been set, which can be overridden using specific variables.
 
-Most importantly, you should specify the `target` variable with the bazel
-target you wish to build, e.g. `//foo:bar`.
+Most importantly, you should specify the *target* variable with the Bazel
+target you wish to build, e.g. ``//foo:bar``.
 
-Here is the default configuration for the `bazel` element
+**Retrieving sources**
+
+Bazel expects to do all downloads itself, so to use it in BuildStream you need
+to provide it with sources in the locations it expects.
+
+The main way to do this is with the `bazel_file`__ source plugin, which stages
+a file in a fake Bazel repository cache.
+
+__ ../sources/bazel_file.html
+
+Unfortunately though, there is no way to list all the sources needed by a Bazel
+project. You have to manually attempt to build, see if you get an error, add the
+file, and repeat until the build succeeds.
+
+In bzlmod projects, one significant source of downloads are the module metadata
+files from the registries. You can avoid having to download all of those
+separately by downloading an entire registry and then passing it to Bazel with
+``--registry``. For example, you can add the `Bazel Central Registry`__ as a
+source and then provide it to Bazel with
+``--registry=file://%{build-root}/bazel-central-registry``.
+
+__ https://github.com/bazelbuild/bazel-central-registry
 
 .. literalinclude:: ../../../src/buildstream_plugins_community/elements/bazel_build.yaml
      :language: yaml
