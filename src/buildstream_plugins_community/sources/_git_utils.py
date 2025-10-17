@@ -309,7 +309,7 @@ class GitMirror(SourceFetcher):
                 tag_target = mirror[tag_ref]
                 refs[tag_ref] = tag_target.id
 
-                if isinstance(tag_target, Tag):
+                while isinstance(tag_target, Tag):
                     # Annotated tag
                     tag_objects.add(tag_target)
                     tag_target = mirror[tag_target.object[1]]
