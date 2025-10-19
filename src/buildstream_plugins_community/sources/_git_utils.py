@@ -30,6 +30,7 @@ from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import get_transport_and_path, HTTPUnauthorized
 from dulwich.errors import GitProtocolError, NotGitRepository
+from dulwich.protocol import DEPTH_INFINITE
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
 from urllib3 import PoolManager, Timeout
 from urllib3.exceptions import HTTPError
@@ -528,15 +529,41 @@ def get_full_sha(source, url, short_sha):
 
     lock = make_lock(mirror_dir)
 
-    with lock, init_repo(mirror_dir) as repo:
-        client, path = get_authenticated_transport_and_path(url)
-        client.fetch(path, repo)
-
+    def find_commit_in_repo(repo, short_sha):
         for candidate in repo.object_store:
             candidate = candidate.decode()
             if candidate.startswith(short_sha):
                 source.status(f"Tracked {short_sha}: {candidate}")
                 return candidate
+        return None
+
+    with lock, init_repo(mirror_dir) as repo:
+        client, path = get_authenticated_transport_and_path(url)
+        client.fetch(path, repo)
+
+        result = find_commit_in_repo(repo, short_sha)
+        if result:
+            return result
+
+        source.status(f"Commit {short_sha} not found, checking remote refs")
+        try:
+            remote_refs = client.get_refs(path)
+        except CONNECTION_ERRORS as exc:
+            raise SourceError(f"Failed to track {url}") from exc
+
+        if remote_refs:
+            for _, sha in remote_refs.items():
+                sha_str = sha.decode()
+                if sha_str and sha_str.startswith(short_sha):
+                    source.status(f"Tracked {short_sha}: {sha_str}")
+                    return sha_str
+
+        source.status(f"Refetching with full depth to find {short_sha}")
+        client.fetch(path, repo, depth=DEPTH_INFINITE)
+
+        result = find_commit_in_repo(repo, short_sha)
+        if result:
+            return result
 
     raise SourceError(f"Failed to find {short_sha} from {url}")
 
