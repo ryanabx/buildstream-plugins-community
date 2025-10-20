@@ -1,4 +1,13 @@
 ===================================
+buildstream-plugins-community 2.1.1
+===================================
+
+o Updated to test against BuildStream 2.6.0
+o git_utils: Improved commit search and retrieval functionality
+o bazel plugins documentation improvements
+o pyproject: Fixed typo in entrypoint path
+
+===================================
 buildstream-plugins-community 2.1.0
 ===================================
 
