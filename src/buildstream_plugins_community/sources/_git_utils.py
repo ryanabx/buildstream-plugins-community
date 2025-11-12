@@ -28,11 +28,15 @@ except ImportError:
 import dulwich
 from dulwich.repo import Repo
 from dulwich.objects import Commit, Tag, S_ISGITLINK
-from dulwich.client import get_transport_and_path, HTTPUnauthorized
+from dulwich.client import (
+    get_transport_and_path,
+    default_urllib3_manager,
+    HTTPUnauthorized,
+)
 from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.protocol import DEPTH_INFINITE
 from dulwich.refs import ANNOTATED_TAG_SUFFIX
-from urllib3 import PoolManager, Timeout
+from urllib3 import Timeout
 from urllib3.exceptions import HTTPError
 
 from ._utils import get_netrc_credentials
@@ -516,7 +520,7 @@ def get_authenticated_transport_and_path(url):
         return get_transport_and_path(url, **credentials)
 
     timeout = Timeout(connect=30.0, read=10 * 60.0)
-    pool_manager = PoolManager(timeout=timeout)
+    pool_manager = default_urllib3_manager(None, base_url=url, timeout=timeout)
     return get_transport_and_path(
         url, **credentials, pool_manager=pool_manager
     )
