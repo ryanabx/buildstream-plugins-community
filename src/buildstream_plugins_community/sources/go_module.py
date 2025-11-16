@@ -137,43 +137,45 @@ class GoModuleSource(Source):
         with open(go_mod, encoding="utf-8") as file:
             explicit = self.module in file.read()
         with open(go_sum, encoding="utf-8") as file:
-            for line in file:
-                # Third item is checksum which we ignore
-                module, version, _ = line.strip().split()
-                if version.endswith("/go.sum"):
-                    # We ignore these for now
-                    continue
-                if version.endswith("/go.mod"):
-                    # We ignore these for now
-                    continue
+            go_sum_contents = file.read()
 
-                if module != self.module:
-                    continue
+        for line in go_sum_contents.splitlines():
+            # Third item is checksum which we ignore
+            module, version, _ = line.split()
+            if version.endswith("/go.sum"):
+                # We ignore these for now
+                continue
+            if version.endswith("/go.mod"):
+                # We ignore these for now
+                continue
 
-                if version.startswith("v0.0.0"):
-                    # Special-case, this encodes git commit
-                    _, short_sha = version.rsplit("-", 1)
-                    resolved = get_full_sha(self, self.url, short_sha)
-                else:
-                    lookup = version
-                    incompatible = "+incompatible"
-                    if version.endswith(incompatible):
-                        self.warn(f"{self.module} {version}")
-                        lookup = version[: -len(incompatible)]
-                    resolved = resolve_ref(
-                        self,
-                        self.url,
-                        lookup,
-                        RefFormat.GIT_DESCRIBE,
-                        (),
-                    )
-                return {
-                    "go-version": version,
-                    "git-ref": resolved,
-                    "explicit": explicit,
-                }
+            if module == self.module:
+                break
+        else:
+            raise SourceError(f"go.mod did not contain {self.module}")
 
-        raise SourceError(f"go.mod did not contain {self.module}")
+        if version.startswith("v0.0.0"):
+            # Special-case, this encodes git commit
+            _, short_sha = version.rsplit("-", 1)
+            resolved = get_full_sha(self, self.url, short_sha)
+        else:
+            lookup = version
+            incompatible = "+incompatible"
+            if version.endswith(incompatible):
+                self.warn(f"{self.module} {version}")
+                lookup = version[: -len(incompatible)]
+            resolved = resolve_ref(
+                self,
+                self.url,
+                lookup,
+                RefFormat.GIT_DESCRIBE,
+                (),
+            )
+        return {
+            "go-version": version,
+            "git-ref": resolved,
+            "explicit": explicit,
+        }
 
     def get_source_fetchers(self):
         yield GitMirror(
