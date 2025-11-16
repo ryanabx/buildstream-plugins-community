@@ -36,10 +36,9 @@ found beyond the tag will be reported in the ``commit-offset`` field of the *ext
 """
 
 import os
-import posixpath
 import re
 
-from buildstream import Source, SourceError
+from buildstream import Source, SourceError, utils
 
 from ._utils import VersionGuesser
 from ._git_utils import (
@@ -118,12 +117,16 @@ class GoModuleSource(Source):
         if "ref" not in node:
             return
         ref = node.get_mapping("ref")
-        ref.validate_keys(["go-version", "git-ref", "explicit"])
+        ref.validate_keys(
+            ["go-version", "git-ref", "explicit", "subdirectory"]
+        )
         self.ref = {
             "go-version": ref.get_str("go-version"),
             "git-ref": ref.get_str("git-ref"),
             "explicit": ref.get_bool("explicit"),
         }
+        if "subdirectory" in ref:
+            self.ref["subdirectory"] = ref.get_str("subdirectory")
         if REF_REGEX.match(self.ref["git-ref"]) is None:
             raise SourceError(f"ref {ref} is not in the expected format")
 
@@ -196,24 +199,40 @@ class GoModuleSource(Source):
         )
 
     def stage(self, directory):
-        head, tail = posixpath.split(self.module)
-        if self.ref["go-version"].startswith(tail):
-            vendor_directory = os.path.join(directory, "vendor", head)
-            version_directory = os.path.join(directory, "vendor", self.module)
-        else:
-            vendor_directory = os.path.join(directory, "vendor", self.module)
-            version_directory = None
+        vendor_directory = os.path.join(directory, "vendor", self.module)
         os.makedirs(vendor_directory, exist_ok=True)
         mirror = GitMirror(
             self,
             self.url,
             self.ref["git-ref"],
         )
-        mirror.stage(vendor_directory)
-        if version_directory is not None and not os.path.exists(
-            version_directory
-        ):
-            os.symlink(".", version_directory)
+
+        # We stage the whole repository into a temporary directory, then we
+        # extract the module (which could be in a subdirectory) to the actual
+        # staging directory
+        with self.tempdir() as temp:
+            mirror.stage(temp)
+            module_dir = temp
+
+            if "subdirectory" in self.ref:
+                module_dir = os.path.join(temp, self.ref["subdirectory"])
+
+            m = VERSION_REGEX.fullmatch(self.ref["go-version"])
+            if m:
+                _, major_version, _ = m.groups()
+                version_dir = os.path.join(module_dir, major_version)
+
+                if int(major_version[1:]) >= 2 and os.path.exists(version_dir):
+                    module_dir = version_dir
+                else:
+                    self.debug(
+                        f"Module {self.module}, major version {major_version} "
+                        "does not have a version subdirectory"
+                    )
+
+            # This uses hardlinks (or copy files) so is safe to use
+            # on temporary files.
+            utils.link_files(module_dir, vendor_directory)
 
         go_directive = extract_go_directive(vendor_directory)
         self._append_modules_txt(directory, go_directive)
