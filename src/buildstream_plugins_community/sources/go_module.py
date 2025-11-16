@@ -195,7 +195,7 @@ class GoModuleSource(Source):
             guesser=self.guesser,
         )
 
-    def _do_stage(self, directory, workspace=False):
+    def stage(self, directory):
         head, tail = posixpath.split(self.module)
         if self.ref["go-version"].startswith(tail):
             vendor_directory = os.path.join(directory, "vendor", head)
@@ -209,10 +209,7 @@ class GoModuleSource(Source):
             self.url,
             self.ref["git-ref"],
         )
-        if workspace:
-            mirror.init_workspace(vendor_directory)
-        else:
-            mirror.stage(vendor_directory)
+        mirror.stage(vendor_directory)
         if version_directory is not None and not os.path.exists(
             version_directory
         ):
@@ -220,12 +217,6 @@ class GoModuleSource(Source):
 
         go_directive = extract_go_directive(vendor_directory)
         self._append_modules_txt(directory, go_directive)
-
-    def stage(self, directory):
-        self._do_stage(directory)
-
-    def init_workspace(self, directory):
-        self._do_stage(directory, workspace=True)
 
     def _append_modules_txt(self, directory, go_version):
         """
