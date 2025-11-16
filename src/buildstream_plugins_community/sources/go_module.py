@@ -197,14 +197,25 @@ class GoModuleSource(Source):
         Append this module to the vendor/modules.txt file. The file format is not documented,
         so this function tries to mimic what go itself does.
         """
-        modules_txt = os.path.join(directory, "vendor/modules.txt")
+        vendor_dir = os.path.join(directory, "vendor")
+        modules_txt = os.path.join(vendor_dir, "modules.txt")
+        module_dir = os.path.join(vendor_dir, self.module)
+
         with open(modules_txt, "a", encoding="utf-8") as file:
             if self.ref["explicit"]:
                 print(f"# {self.module} {self.ref['go-version']}", file=file)
                 print("## explicit", file=file)
             else:
                 print(f"# {self.module}", file=file)
-            print(self.module, file=file)
+
+            for path, dirs, files in os.walk(module_dir):
+                # Skip .git directories for now, eventually we want to stop staging them altogether
+                if ".git" in dirs:
+                    dirs.remove(".git")
+                # os.walk() is not guaranteed to return elements in a deterministic order
+                dirs.sort()
+                if "go.mod" in files or any(f.endswith(".go") for f in files):
+                    print(os.path.relpath(path, vendor_dir), file=file)
 
     def export_manifest(self):
         url = self.translate_url(
