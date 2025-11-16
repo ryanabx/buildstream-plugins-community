@@ -51,6 +51,27 @@ from ._git_utils import (
 )
 
 
+def extract_go_directive(directory):
+    """
+    Extracts the go directive from a module directory. This needs to be included
+    in the modules.txt to allow use of new go features.
+
+    See https://go.dev/ref/mod#go-mod-file-go
+    """
+    go_mod_filename = os.path.join(directory, "go.mod")
+    if not os.path.exists(go_mod_filename):
+        return None
+
+    with open(go_mod_filename, encoding="utf-8") as f:
+        go_mod = f.read()
+
+    for l in go_mod.splitlines():
+        if l.startswith("go "):
+            return l
+
+    return None
+
+
 class GoModuleSource(Source):
     BST_MIN_VERSION = "2.0"
 
@@ -184,7 +205,9 @@ class GoModuleSource(Source):
             version_directory
         ):
             os.symlink(".", version_directory)
-        self._append_modules_txt(directory)
+
+        go_directive = extract_go_directive(vendor_directory)
+        self._append_modules_txt(directory, go_directive)
 
     def stage(self, directory):
         self._do_stage(directory)
@@ -192,7 +215,7 @@ class GoModuleSource(Source):
     def init_workspace(self, directory):
         self._do_stage(directory, workspace=True)
 
-    def _append_modules_txt(self, directory):
+    def _append_modules_txt(self, directory, go_version):
         """
         Append this module to the vendor/modules.txt file. The file format is not documented,
         so this function tries to mimic what go itself does.
@@ -204,7 +227,10 @@ class GoModuleSource(Source):
         with open(modules_txt, "a", encoding="utf-8") as file:
             if self.ref["explicit"]:
                 print(f"# {self.module} {self.ref['go-version']}", file=file)
-                print("## explicit", file=file)
+                if go_version:
+                    print(f"## explicit; {go_version}", file=file)
+                else:
+                    print("## explicit", file=file)
             else:
                 print(f"# {self.module}", file=file)
 
