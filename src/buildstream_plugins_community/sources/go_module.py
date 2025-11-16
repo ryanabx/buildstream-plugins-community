@@ -37,6 +37,7 @@ found beyond the tag will be reported in the ``commit-offset`` field of the *ext
 
 import os
 import posixpath
+import re
 
 from buildstream import Source, SourceError
 
@@ -48,6 +49,16 @@ from ._git_utils import (
     resolve_ref,
     get_full_sha,
     verify_version,
+)
+
+# A go version https://go.dev/ref/mod#versions
+# Examples: v0.0.0, v1.12.134, v8.0.5-pre, and v2.0.9+meta
+VERSION_REGEX = re.compile(r"((v\d+)\.\d+\.\d+(?:-[a-z]+)?)(\+[a-z]+)?")
+
+# A go pseudo-version https://go.dev/ref/mod#pseudo-versions
+# Example: v0.0.0-20191109021931-daa7c04131f5
+PSEUDO_VERSION_REGEX = re.compile(
+    r"(v\d+)\.\d+\.\d+-(?:[a-z]+\.)?(?:0\.)?(?:\d+)-([a-z0-9]+)"
 )
 
 
@@ -154,16 +165,15 @@ class GoModuleSource(Source):
         else:
             raise SourceError(f"go.mod did not contain {self.module}")
 
-        if version.startswith("v0.0.0"):
+        m = PSEUDO_VERSION_REGEX.fullmatch(version)
+        if m:
             # Special-case, this encodes git commit
-            _, short_sha = version.rsplit("-", 1)
+            _, short_sha = m.groups()
             resolved = get_full_sha(self, self.url, short_sha)
         else:
-            lookup = version
-            incompatible = "+incompatible"
-            if version.endswith(incompatible):
-                self.warn(f"{self.module} {version}")
-                lookup = version[: -len(incompatible)]
+            m = VERSION_REGEX.fullmatch(version)
+            lookup, _, _ = m.groups()
+
             resolved = resolve_ref(
                 self,
                 self.url,
