@@ -130,6 +130,7 @@ class OSTreeSource(Source):
                 [
                     self.ostree,
                     "pull",
+                    "--disable-fsync",
                     "--repo",
                     self.mirror,
                     remote_name,
@@ -160,6 +161,7 @@ class OSTreeSource(Source):
                 [
                     self.ostree,
                     "pull",
+                    "--disable-fsync",
                     "--repo",
                     self.mirror,
                     remote_name,
@@ -184,6 +186,7 @@ class OSTreeSource(Source):
                     [
                         self.ostree,
                         "checkout",
+                        "--fsync=false",
                         "--repo",
                         self.mirror,
                         "--user-mode",
