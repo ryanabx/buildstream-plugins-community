@@ -193,6 +193,10 @@ class GoModuleSource(Source):
         self._do_stage(directory, workspace=True)
 
     def _append_modules_txt(self, directory):
+        """
+        Append this module to the vendor/modules.txt file. The file format is not documented,
+        so this function tries to mimic what go itself does.
+        """
         modules_txt = os.path.join(directory, "vendor/modules.txt")
         with open(modules_txt, "a", encoding="utf-8") as file:
             if self.ref["explicit"]:
