@@ -36,9 +36,9 @@ found beyond the tag will be reported in the ``commit-offset`` field of the *ext
 """
 
 import os
-import posixpath
+import re
 
-from buildstream import Source, SourceError
+from buildstream import Source, SourceError, utils
 
 from ._utils import VersionGuesser
 from ._git_utils import (
@@ -48,6 +48,16 @@ from ._git_utils import (
     resolve_ref,
     get_full_sha,
     verify_version,
+)
+
+# A go version https://go.dev/ref/mod#versions
+# Examples: v0.0.0, v1.12.134, v8.0.5-pre, and v2.0.9+meta
+VERSION_REGEX = re.compile(r"((v\d+)\.\d+\.\d+(?:-[a-z]+)?)(\+[a-z]+)?")
+
+# A go pseudo-version https://go.dev/ref/mod#pseudo-versions
+# Example: v0.0.0-20191109021931-daa7c04131f5
+PSEUDO_VERSION_REGEX = re.compile(
+    r"(v\d+)\.\d+\.\d+-(?:[a-z]+\.)?(?:0\.)?(?:\d+)-([a-z0-9]+)"
 )
 
 
@@ -107,12 +117,16 @@ class GoModuleSource(Source):
         if "ref" not in node:
             return
         ref = node.get_mapping("ref")
-        ref.validate_keys(["go-version", "git-ref", "explicit"])
+        ref.validate_keys(
+            ["go-version", "git-ref", "explicit", "subdirectory"]
+        )
         self.ref = {
             "go-version": ref.get_str("go-version"),
             "git-ref": ref.get_str("git-ref"),
             "explicit": ref.get_bool("explicit"),
         }
+        if "subdirectory" in ref:
+            self.ref["subdirectory"] = ref.get_str("subdirectory")
         if REF_REGEX.match(self.ref["git-ref"]) is None:
             raise SourceError(f"ref {ref} is not in the expected format")
 
@@ -137,43 +151,44 @@ class GoModuleSource(Source):
         with open(go_mod, encoding="utf-8") as file:
             explicit = self.module in file.read()
         with open(go_sum, encoding="utf-8") as file:
-            for line in file:
-                # Third item is checksum which we ignore
-                module, version, _ = line.strip().split()
-                if version.endswith("/go.sum"):
-                    # We ignore these for now
-                    continue
-                if version.endswith("/go.mod"):
-                    # We ignore these for now
-                    continue
+            go_sum_contents = file.read()
 
-                if module != self.module:
-                    continue
+        for line in go_sum_contents.splitlines():
+            # Third item is checksum which we ignore
+            module, version, _ = line.split()
+            if version.endswith("/go.sum"):
+                # We ignore these for now
+                continue
+            if version.endswith("/go.mod"):
+                # We ignore these for now
+                continue
 
-                if version.startswith("v0.0.0"):
-                    # Special-case, this encodes git commit
-                    _, short_sha = version.rsplit("-", 1)
-                    resolved = get_full_sha(self, self.url, short_sha)
-                else:
-                    lookup = version
-                    incompatible = "+incompatible"
-                    if version.endswith(incompatible):
-                        self.warn(f"{self.module} {version}")
-                        lookup = version[: -len(incompatible)]
-                    resolved = resolve_ref(
-                        self,
-                        self.url,
-                        lookup,
-                        RefFormat.GIT_DESCRIBE,
-                        (),
-                    )
-                return {
-                    "go-version": version,
-                    "git-ref": resolved,
-                    "explicit": explicit,
-                }
+            if module == self.module:
+                break
+        else:
+            raise SourceError(f"go.mod did not contain {self.module}")
 
-        raise SourceError(f"go.mod did not contain {self.module}")
+        m = PSEUDO_VERSION_REGEX.fullmatch(version)
+        if m:
+            # Special-case, this encodes git commit
+            _, short_sha = m.groups()
+            resolved = get_full_sha(self, self.url, short_sha)
+        else:
+            m = VERSION_REGEX.fullmatch(version)
+            lookup, _, _ = m.groups()
+
+            resolved = resolve_ref(
+                self,
+                self.url,
+                lookup,
+                RefFormat.GIT_DESCRIBE,
+                (),
+            )
+        return {
+            "go-version": version,
+            "git-ref": resolved,
+            "explicit": explicit,
+        }
 
     def get_source_fetchers(self):
         yield GitMirror(
@@ -183,37 +198,44 @@ class GoModuleSource(Source):
             guesser=self.guesser,
         )
 
-    def _do_stage(self, directory, workspace=False):
-        head, tail = posixpath.split(self.module)
-        if self.ref["go-version"].startswith(tail):
-            vendor_directory = os.path.join(directory, "vendor", head)
-            version_directory = os.path.join(directory, "vendor", self.module)
-        else:
-            vendor_directory = os.path.join(directory, "vendor", self.module)
-            version_directory = None
+    def stage(self, directory):
+        vendor_directory = os.path.join(directory, "vendor", self.module)
         os.makedirs(vendor_directory, exist_ok=True)
         mirror = GitMirror(
             self,
             self.url,
             self.ref["git-ref"],
         )
-        if workspace:
-            mirror.init_workspace(vendor_directory)
-        else:
-            mirror.stage(vendor_directory)
-        if version_directory is not None and not os.path.exists(
-            version_directory
-        ):
-            os.symlink(".", version_directory)
+
+        # We stage the whole repository into a temporary directory, then we
+        # extract the module (which could be in a subdirectory) to the actual
+        # staging directory
+        with self.tempdir() as temp:
+            mirror.stage(temp)
+            module_dir = temp
+
+            if "subdirectory" in self.ref:
+                module_dir = os.path.join(temp, self.ref["subdirectory"])
+
+            m = VERSION_REGEX.fullmatch(self.ref["go-version"])
+            if m:
+                _, major_version, _ = m.groups()
+                version_dir = os.path.join(module_dir, major_version)
+
+                if int(major_version[1:]) >= 2 and os.path.exists(version_dir):
+                    module_dir = version_dir
+                else:
+                    self.debug(
+                        f"Module {self.module}, major version {major_version} "
+                        "does not have a version subdirectory"
+                    )
+
+            # This uses hardlinks (or copy files) so is safe to use
+            # on temporary files.
+            utils.link_files(module_dir, vendor_directory)
 
         go_directive = extract_go_directive(vendor_directory)
         self._append_modules_txt(directory, go_directive)
-
-    def stage(self, directory):
-        self._do_stage(directory)
-
-    def init_workspace(self, directory):
-        self._do_stage(directory, workspace=True)
 
     def _append_modules_txt(self, directory, go_version):
         """
