@@ -1,6 +1,7 @@
 variables:
   python: python -P
-  build-args: "--no-isolation --wheel --outdir %{dist-dir}"
+  build-args: "--no-isolation --wheel --outdir %{dist-dir} %{build-args-local}"
+  build-args-local: ""
   dist-dir: "%{build-root}/dist"
 
 config:
