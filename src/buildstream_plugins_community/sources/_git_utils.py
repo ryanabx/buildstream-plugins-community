@@ -113,7 +113,16 @@ def collect_objects(mirror, commit, base, trees_only):
     return commits | objects
 
 
-def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
+def stage_worktree(mirror, directory, refs):
+    with Repo.init(directory) as dest:
+        for ref, target in refs.items():
+            dest.refs[ref] = target
+
+    with Repo(directory, object_store=mirror.object_store) as dest:
+        dest.reset_index()
+
+
+def stage_repository(directory, objects, remotes, pack=False):
     object_ids = {obj.id for obj in objects}
     shallow = {
         obj.id
@@ -121,15 +130,12 @@ def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
         if isinstance(obj, Commit) and not object_ids.issuperset(obj.parents)
     }
 
-    with Repo.init(directory) as dest:
+    with Repo(directory) as dest:
         if pack:
             dest.object_store.add_objects([(obj, None) for obj in objects])
         else:
             for obj in objects:
                 dest.object_store.add_object(obj)
-
-        for ref, target in refs.items():
-            dest.refs[ref] = target
 
         dest.update_shallow(shallow, [])
 
@@ -137,10 +143,6 @@ def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
         for remote, url in remotes.items():
             conf.set(("remote", remote), "url", url)
         conf.write_to_path()
-
-    # checkout
-    with Repo(directory, object_store=mirror.object_store) as dest:
-        dest.reset_index()
 
 
 def git_describe(repo, revision, remote_refs):
@@ -194,7 +196,7 @@ def make_lock(mirror_dir):
 
 
 class GitMirror(SourceFetcher):
-    def __init__(self, source, url, ref, *, guesser=None):
+    def __init__(self, source, url, ref, *, guesser=None, stage_objects=True):
         super().__init__()
         self.mark_download_url(url)
 
@@ -210,6 +212,7 @@ class GitMirror(SourceFetcher):
         self.tagref = f"refs/tags/{tag}".encode() if tag else None
         self.depth = int(depth) + 1 if depth else None
         self.mirror_dir = resolve_mirror_dir(source, url)
+        self.stage_objects = stage_objects
         self.guesser = guesser
 
     def fetch(self, alias_override=None):
@@ -308,12 +311,13 @@ class GitMirror(SourceFetcher):
 
         with Repo(self.mirror_dir, bare=True) as mirror:
             refs = {b"HEAD": sha.encode()}
+
             tag_objects = set()
 
             commit = mirror[sha.encode()]
             base = mirror[sha.encode()]
 
-            if tag:
+            if tag and self.stage_objects:
                 tag_ref = f"refs/tags/{tag}".encode()
                 tag_target = mirror[tag_ref]
                 refs[tag_ref] = tag_target.id
@@ -329,15 +333,22 @@ class GitMirror(SourceFetcher):
 
                 base = tag_target
 
-            objects = collect_objects(mirror, commit, base, True)
-            self.source.status(f"Adding {len(objects)} objects")
+            stage_worktree(mirror, directory, refs)
 
-            # `|` means union
-            stage_repository(
-                mirror, directory, tag_objects | objects, refs, {}, pack=False
-            )
+            if self.stage_objects:
+                objects = collect_objects(mirror, commit, base, True)
+                self.source.status(f"Adding {len(objects)} objects")
+
+                # `|` means union
+                stage_repository(
+                    directory, objects | tag_objects, {}, pack=False
+                )
 
     def init_workspace(self, directory):
+        if not self.stage_objects:
+            self.stage(directory)
+            return
+
         tag, _, sha = REF_REGEX.match(self.ref).groups()
         self.source.status(f"Checking out {sha}")
 
@@ -375,14 +386,10 @@ class GitMirror(SourceFetcher):
 
             self.source.status(f"Adding {len(objects)} objects")
 
+            stage_worktree(mirror, directory, refs)
             # `|` means union
             stage_repository(
-                mirror,
-                directory,
-                tag_objects | objects,
-                refs,
-                remotes,
-                pack=True,
+                directory, tag_objects | objects, remotes, pack=True
             )
 
     def has_ref(self):
