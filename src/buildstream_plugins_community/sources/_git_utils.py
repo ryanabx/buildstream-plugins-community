@@ -35,7 +35,11 @@ from dulwich.client import (
 )
 from dulwich.errors import GitProtocolError, NotGitRepository
 from dulwich.protocol import DEPTH_INFINITE
-from dulwich.refs import ANNOTATED_TAG_SUFFIX
+
+try:
+    from dulwich.protocol import PEELED_TAG_SUFFIX
+except ImportError:
+    from dulwich.refs import PEELED_TAG_SUFFIX
 from urllib3 import Timeout
 from urllib3.exceptions import HTTPError
 
@@ -156,8 +160,8 @@ def git_describe(repo, revision, remote_refs):
 
         tag = ref[len(b"refs/tags/") :]
 
-        if tag.endswith(ANNOTATED_TAG_SUFFIX):
-            tag = tag[: -len(ANNOTATED_TAG_SUFFIX)]
+        if tag.endswith(PEELED_TAG_SUFFIX):
+            tag = tag[: -len(PEELED_TAG_SUFFIX)]
 
         while isinstance(commit, Tag):
             commit = repo.get_object(commit.object[1])
@@ -448,7 +452,7 @@ def pattern_to_regex(pattern):
 
 
 def get_matching_refs(refs, tracking, exclude):
-    real_refs = {ref for ref in refs if not ref.endswith(ANNOTATED_TAG_SUFFIX)}
+    real_refs = {ref for ref in refs if not ref.endswith(PEELED_TAG_SUFFIX)}
     matching_regex = pattern_to_regex(tracking)
 
     matching_refs = [ref for ref in real_refs if matching_regex.match(ref)]
@@ -487,7 +491,7 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
     ref = max(matching_refs, key=version_sort_key)
 
     # peel the ref if possible
-    peeled_ref = ref + ANNOTATED_TAG_SUFFIX
+    peeled_ref = ref + PEELED_TAG_SUFFIX
     if peeled_ref in refs:
         resolved = refs[peeled_ref]
     else:
