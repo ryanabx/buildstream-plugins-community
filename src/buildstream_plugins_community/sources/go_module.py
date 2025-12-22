@@ -205,6 +205,7 @@ class GoModuleSource(Source):
             self,
             self.url,
             self.ref["git-ref"],
+            stage_objects=False,
         )
 
         # We stage the whole repository into a temporary directory, then we
