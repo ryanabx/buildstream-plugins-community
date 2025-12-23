@@ -798,7 +798,19 @@ def inherit_deps(deps, workspace_deps):
             # Workspace definition is a dict
             if isinstance(workspace_details, dict):
                 del details["workspace"]
+
+                # Combine the features from workspsace and crate level
+                # Duplication is not needed since `cargo vendor` also adds duplicates
+                features = workspace_details.get("features", []) + details.get(
+                    "features", []
+                )
+
                 details.update(workspace_details)
+
+                # Write combined features
+                if features:
+                    details["features"] = features
+
             # Workspace definition is just a version
             else:
                 del details["workspace"]
@@ -856,7 +868,9 @@ class CargoSource(Source):
             self.cargo_lock,
             self.vendor_dir,
             self.ref,
-            "x",
+            # Use next letter if cache invalidation is needed.
+            # This can be necessary if plugin behavior for the same key has changed.
+            "a",
         ]
 
     def is_resolved(self):
