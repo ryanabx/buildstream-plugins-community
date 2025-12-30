@@ -210,7 +210,7 @@ class GitMirror(SourceFetcher):
 
         self.sha = sha
         self.tagref = f"refs/tags/{tag}".encode() if tag else None
-        self.depth = int(depth) + 1 if depth else None
+        self.depth = int(depth) + 1 if depth else DEPTH_INFINITE
         self.mirror_dir = resolve_mirror_dir(source, url)
         self.stage_objects = stage_objects
         self.guesser = guesser
