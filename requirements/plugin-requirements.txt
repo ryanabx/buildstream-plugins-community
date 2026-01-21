@@ -8,7 +8,7 @@ arpy
 requests
 
 # git_repo and cargo2 source
-dulwich>=0.21.7
+dulwich>=0.21.7, <1.0.0
 
 # cargo2 source
 tomlkit
