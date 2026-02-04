@@ -36,9 +36,12 @@ found beyond the tag will be reported in the ``commit-offset`` field of the *ext
 """
 
 import os
+import posixpath
 import re
+from html.parser import HTMLParser
 
 from buildstream import Source, SourceError, utils
+import requests
 
 from ._utils import VersionGuesser
 from ._git_utils import (
@@ -59,6 +62,43 @@ VERSION_REGEX = re.compile(r"((v\d+)\.\d+\.\d+(?:-[a-z]+)?)(\+[a-z]+)?")
 PSEUDO_VERSION_REGEX = re.compile(
     r"(v\d+)\.\d+\.\d+-(?:[a-z]+\.)?(?:0\.)?(?:\d+)-([a-z0-9]+)"
 )
+
+
+class GoImportParser(HTMLParser):
+    def __init__(self):
+        self._repo_path = ""
+        self._vcs = ""
+        self._url = ""
+        super().__init__()
+
+    def handle_starttag(self, tag: str, attrs: tuple[str]) -> None:
+        if tag != "meta":
+            return
+        attr_dict = dict((k, v) for k, v in attrs)
+        if attr_dict.get("name") == "go-import":
+            self.base_module, self.vcs, self.url = attr_dict["content"].split()
+
+
+def get_module_subdirectory(module):
+    # special case for github: a github repository can only have two components
+    if module.startswith("github.com"):
+        parts = module.split("/")
+        return "/".join(parts[3:])
+
+    response = requests.get(f"https://{module}?go-get=1", timeout=10)
+
+    parser = GoImportParser()
+    parser.feed(response.text)
+
+    if parser.base_module is None:
+        return ""
+
+    base_module = parser.base_module
+
+    if module.startswith(base_module):
+        return module.removeprefix(base_module)
+
+    return ""
 
 
 def extract_go_directive(directory):
@@ -168,6 +208,7 @@ class GoModuleSource(Source):
         else:
             raise SourceError(f"go.mod did not contain {self.module}")
 
+        subdirectory = get_module_subdirectory(self.module)
         m = PSEUDO_VERSION_REGEX.fullmatch(version)
         if m:
             # Special-case, this encodes git commit
@@ -175,7 +216,15 @@ class GoModuleSource(Source):
             resolved = get_full_sha(self, self.url, short_sha)
         else:
             m = VERSION_REGEX.fullmatch(version)
-            lookup, _, _ = m.groups()
+            if not m:
+                raise SourceError(f"version string {version} not recognized")
+            clean_version, major_version, _ = m.groups()
+
+            # The actual module files may or may not be in a major version subdirectory.
+            # We drop the version here, and we handle it when staging.
+            subdirectory = subdirectory.removesuffix("/" + major_version)
+
+            lookup = posixpath.join(subdirectory, clean_version)
 
             resolved = resolve_ref(
                 self,
@@ -184,11 +233,15 @@ class GoModuleSource(Source):
                 RefFormat.GIT_DESCRIBE,
                 (),
             )
-        return {
+        ref = {
             "go-version": version,
             "git-ref": resolved,
             "explicit": explicit,
         }
+        if subdirectory:
+            ref["subdirectory"] = subdirectory
+
+        return ref
 
     def get_source_fetchers(self):
         yield GitMirror(
