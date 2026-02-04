@@ -716,6 +716,20 @@ def convert_source_locations(element, source_infos):
                 warning_token="unsupported-source-info",
             )
             source_location = None
+        # Create x-cpe field in source location to use the version guesser to
+        # get the version for source provenance API.
+        # TODO: Move the rest of the x-cpe fields to the source:x-cpe field
+        if source_location is not None:
+            cpe = {}
+            product = extract_package_name(element, source_info.serialize())
+            if product is not None:
+                cpe["product"] = product
+
+            if source_info.version_guess is not None:
+                cpe["version"] = source_info.version_guess
+
+            if cpe:
+                source_location["x-cpe"] = cpe
 
         source_locations.append(source_location)
 
