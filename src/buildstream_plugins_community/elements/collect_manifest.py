@@ -248,10 +248,11 @@ class CollectManifestElement(Element):
         if "product" not in cpe:
             cpe["product"] = os.path.basename(os.path.splitext(dep.name)[0])
 
-        version_match = cpe.pop("version-match", None)
-
         sources = list(dep.sources())
 
+        # Keep compatibility with versions previous to source API.
+        # This still looks for "version-match" in the public:cpe fields
+        version_match = cpe.pop("version-match", None)
         if "version" not in cpe and sources:
             matcher = VersionMatcher(version_match)
             version = matcher.get_version(sources)
