@@ -142,7 +142,7 @@ regular expression with public data field ``version-match`` under the ``cpe``
 domain. Please note that this only applies when not using Source Provenance
 API.
 
-The version regular exression must follow Python regular expression
+The version regular expression must follow Python regular expression
 syntax.  A version regular expression with no group will match exactly
 the version. A version regular expression with groups will match
 components of the version with each groups. The components will then
