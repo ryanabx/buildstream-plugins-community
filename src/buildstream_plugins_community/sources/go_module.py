@@ -96,7 +96,7 @@ def get_module_subdirectory(module):
     base_module = parser.base_module
 
     if module.startswith(base_module):
-        return module.removeprefix(base_module)
+        return module.removeprefix(base_module).removeprefix("/")
 
     return ""
 
@@ -222,7 +222,9 @@ class GoModuleSource(Source):
 
             # The actual module files may or may not be in a major version subdirectory.
             # We drop the version here, and we handle it when staging.
-            subdirectory = subdirectory.removesuffix("/" + major_version)
+            subdirectory = subdirectory.removesuffix(
+                major_version
+            ).removesuffix("/")
 
             lookup = posixpath.join(subdirectory, clean_version)
 
