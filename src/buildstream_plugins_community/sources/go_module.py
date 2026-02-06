@@ -150,7 +150,7 @@ class GoModuleSource(Source):
         verify_version()
 
     def get_unique_key(self):
-        return {"ref": self.ref, "module": self.module, "bugfix": 0}
+        return {"ref": self.ref, "module": self.module, "bugfix": 1}
 
     # loading and saving refs
     def load_ref(self, node):
