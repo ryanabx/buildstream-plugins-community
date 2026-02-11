@@ -119,7 +119,7 @@ def stage_worktree(mirror, directory, refs):
             dest.refs[ref] = target
 
     with Repo(directory, object_store=mirror.object_store) as dest:
-        dest.reset_index()
+        dest.get_worktree().reset_index()
 
 
 def stage_repository(directory, objects, remotes, pack=False):
@@ -584,7 +584,7 @@ def get_full_sha(source, url, short_sha):
 
 
 def verify_version():
-    required = (0, 21, 7)
+    required = (0, 24, 0)
     if dulwich.__version__ < required:
         version_string = ".".join(map(str, dulwich.__version__))
         required_string = ".".join(map(str, required))
