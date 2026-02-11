@@ -27,6 +27,7 @@ except ImportError:
 
 import dulwich
 from dulwich.repo import Repo
+from dulwich.worktree import WorkTree
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import (
     get_transport_and_path,
@@ -114,15 +115,14 @@ def collect_objects(mirror, commit, base, trees_only):
 
 
 def stage_worktree(mirror, directory, refs):
-    with Repo.init(directory) as dest:
-        for ref, target in refs.items():
-            dest.refs[ref] = target
+    commit = mirror[refs[b"HEAD"]]
+    assert isinstance(commit, Commit)
 
-    with Repo(directory, object_store=mirror.object_store) as dest:
-        dest.get_worktree().reset_index()
+    worktree = WorkTree(mirror, directory)
+    worktree.reset_index(commit.tree)
 
 
-def stage_repository(directory, objects, remotes, pack=False):
+def stage_repository(mirror, directory, objects, refs, remotes, pack=False):
     object_ids = {obj.id for obj in objects}
     shallow = {
         obj.id
@@ -130,7 +130,7 @@ def stage_repository(directory, objects, remotes, pack=False):
         if isinstance(obj, Commit) and not object_ids.issuperset(obj.parents)
     }
 
-    with Repo(directory) as dest:
+    with Repo.init(directory) as dest:
         if pack:
             dest.object_store.add_objects([(obj, None) for obj in objects])
         else:
@@ -139,10 +139,16 @@ def stage_repository(directory, objects, remotes, pack=False):
 
         dest.update_shallow(shallow, [])
 
+        for ref, target in refs.items():
+            dest.refs[ref] = target
+
         conf = dest.get_config()
         for remote, url in remotes.items():
             conf.set(("remote", remote), "url", url)
         conf.write_to_path()
+
+    with Repo(directory, object_store=mirror.object_store) as dest:
+        dest.get_worktree().reset_index()
 
 
 def git_describe(repo, revision, remote_refs):
@@ -333,16 +339,21 @@ class GitMirror(SourceFetcher):
 
                 base = tag_target
 
-            stage_worktree(mirror, directory, refs)
-
             if self.stage_objects:
                 objects = collect_objects(mirror, commit, base, True)
                 self.source.status(f"Adding {len(objects)} objects")
 
                 # `|` means union
                 stage_repository(
-                    directory, objects | tag_objects, {}, pack=False
+                    mirror,
+                    directory,
+                    objects | tag_objects,
+                    refs,
+                    {},
+                    pack=False,
                 )
+            else:
+                stage_worktree(mirror, directory, refs)
 
     def init_workspace(self, directory):
         if not self.stage_objects:
@@ -386,10 +397,14 @@ class GitMirror(SourceFetcher):
 
             self.source.status(f"Adding {len(objects)} objects")
 
-            stage_worktree(mirror, directory, refs)
             # `|` means union
             stage_repository(
-                directory, tag_objects | objects, remotes, pack=True
+                mirror,
+                directory,
+                tag_objects | objects,
+                refs,
+                remotes,
+                pack=True,
             )
 
     def has_ref(self):
