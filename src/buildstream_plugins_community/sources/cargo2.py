@@ -596,14 +596,16 @@ class CrateGit(SourceFetcher):
         # it will be part of a workspace if workspaces are used. In this case,
         # inheritance also needs to be applied to the root manifest.
         if "workspace" in root_toml:
-            workspace_members = root_toml["workspace"].get("members", [])
+            workspace = root_toml["workspace"]
+            workspace_members = workspace.get("members", [])
+
             if has_root_package:
                 # The root package is always part of the workspace. If it was added
                 # explicitly and we now hit it twice, that's no problem.
                 workspace_members.append(".")
 
             # Load all package information in workspace to find current crate
-            for member in root_toml["workspace"].get("members", []):
+            for member in workspace_members:
                 for crate_toml_path in glob.glob(
                     os.path.join(tmp_dir, member, "Cargo.toml")
                 ):
@@ -617,6 +619,31 @@ class CrateGit(SourceFetcher):
                             "config": crate_toml,
                             "path": crate_path,
                         }
+
+            for dep_details in workspace.get("dependencies", {}).values():
+                dep_path = (
+                    dep_details.get("path")
+                    if isinstance(dep_details, dict)
+                    else None
+                )
+
+                if not dep_path:
+                    continue
+
+                crate_path = os.path.join(tmp_dir, dep_path)
+                crate_toml_path = os.path.join(crate_path, "Cargo.toml")
+
+                if not os.path.isfile(crate_toml_path):
+                    continue
+
+                with open(crate_toml_path, "rb") as f:
+                    crate_toml = tomllib.load(f)
+
+                if "package" in crate_toml:
+                    crates[crate_toml["package"]["name"]] = {
+                        "config": crate_toml,
+                        "path": crate_path,
+                    }
 
             crate = crates.get(self.name)
             if crate is None:
