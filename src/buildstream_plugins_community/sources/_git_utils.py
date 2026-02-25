@@ -221,6 +221,11 @@ class GitMirror(SourceFetcher):
         self.stage_objects = stage_objects
         self.guesser = guesser
 
+        # There is no way to influence which config files to load
+        # programmatically, so we have to inject environment variables
+        os.environ["GIT_CONFIG_GLOBAL"] = "/dev/null"
+        os.environ["GIT_CONFIG_NOSYSTEM"] = "1"
+
     def fetch(self, alias_override=None):
         url = self.source.translate_url(
             self.url, alias_override=alias_override
