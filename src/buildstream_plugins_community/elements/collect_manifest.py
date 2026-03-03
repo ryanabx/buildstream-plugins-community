@@ -142,7 +142,7 @@ regular expression with public data field ``version-match`` under the ``cpe``
 domain. Please note that this only applies when not using Source Provenance
 API.
 
-The version regular exression must follow Python regular expression
+The version regular expression must follow Python regular expression
 syntax.  A version regular expression with no group will match exactly
 the version. A version regular expression with groups will match
 components of the version with each groups. The components will then
@@ -248,10 +248,11 @@ class CollectManifestElement(Element):
         if "product" not in cpe:
             cpe["product"] = os.path.basename(os.path.splitext(dep.name)[0])
 
-        version_match = cpe.pop("version-match", None)
-
         sources = list(dep.sources())
 
+        # Keep compatibility with versions previous to source API.
+        # This still looks for "version-match" in the public:cpe fields
+        version_match = cpe.pop("version-match", None)
         if "version" not in cpe and sources:
             matcher = VersionMatcher(version_match)
             version = matcher.get_version(sources)
@@ -716,6 +717,20 @@ def convert_source_locations(element, source_infos):
                 warning_token="unsupported-source-info",
             )
             source_location = None
+        # Create x-cpe field in source location to use the version guesser to
+        # get the version for source provenance API.
+        # TODO: Move the rest of the x-cpe fields to the source:x-cpe field
+        if source_location is not None:
+            cpe = {}
+            product = extract_package_name(element, source_info.serialize())
+            if product is not None:
+                cpe["product"] = product
+
+            if source_info.version_guess is not None:
+                cpe["version"] = source_info.version_guess
+
+            if cpe:
+                source_location["x-cpe"] = cpe
 
         source_locations.append(source_location)
 
