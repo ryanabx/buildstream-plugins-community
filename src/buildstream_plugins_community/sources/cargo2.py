@@ -544,7 +544,7 @@ class CrateGit(SourceFetcher):
                 dest.update_shallow([self.commit.encode()], [])
 
             with Repo(tmp_dir, object_store=mirror.object_store) as dest:
-                dest.reset_index()
+                dest.get_worktree().reset_index()
 
         # Workspace handling
         #
