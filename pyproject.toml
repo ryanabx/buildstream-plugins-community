@@ -37,6 +37,7 @@ deb = ["arpy"]
 [project.entry-points."buildstream.plugins.elements"]
 bazel_build = "buildstream_plugins_community.elements.bazel_build"
 bazelize = "buildstream_plugins_community.elements.bazelize"
+cargo = "buildstream_plugins_community.elements.cargo"
 check_forbidden = "buildstream_plugins_community.elements.check_forbidden"
 dpkg_build = "buildstream_plugins_community.elements.dpkg_build"
 dpkg_deploy = "buildstream_plugins_community.elements.dpkg_deploy"

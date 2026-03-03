@@ -16,6 +16,7 @@ buildstream-plugins-community package and enabled it in your `project configurat
 
    elements/bazel_build
    elements/bazelize
+   elements/cargo
    elements/check_forbidden
    elements/dpkg_build
    elements/dpkg_deploy
