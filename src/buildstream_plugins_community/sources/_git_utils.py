@@ -26,7 +26,8 @@ except ImportError:
     pass
 
 import dulwich
-from dulwich.repo import Repo
+import dulwich.repo
+import dulwich.config
 from dulwich.worktree import WorkTree
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import (
@@ -56,6 +57,15 @@ CONNECTION_ERRORS = (
     NotGitRepository,
     HTTPError,
 )
+
+
+class Repo(dulwich.repo.Repo):
+    """
+    A wrapper class around dulwich's Repo class to prevent reading config files.
+    """
+
+    def get_config_stack(self):
+        return dulwich.config.StackedConfig([])
 
 
 def init_repo(mirror_dir):
