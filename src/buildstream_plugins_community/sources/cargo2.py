@@ -620,6 +620,8 @@ class CrateGit(SourceFetcher):
                             "path": crate_path,
                         }
 
+            # Crates specified under workspace.dependencies with the "path" key are
+            # implicitly part of workspace.members
             for dep_details in workspace.get("dependencies", {}).values():
                 dep_path = (
                     dep_details.get("path")
