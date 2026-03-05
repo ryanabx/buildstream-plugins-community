@@ -163,7 +163,7 @@ from ._utils import add_alias
 #    sha (str|None): The sha256 checksum of the downloaded crate
 #
 class CrateRegistry(SourceFetcher):
-    def __init__(self, cargo, name, version, sha=None):
+    def __init__(self, cargo, name, version, sha=None, provenance=None):
         super().__init__()
 
         self.cargo = cargo
@@ -171,13 +171,13 @@ class CrateRegistry(SourceFetcher):
         self.version = str(version)
         self.sha = sha
         self.mark_download_url(cargo.url)
+        self.provenance = provenance
 
     ########################################################
     #     SourceFetcher API method implementations         #
     ########################################################
 
     def fetch(self, alias_override=None, **kwargs):
-
         # Just a defensive check, it is impossible for the
         # file to be already cached because Source.fetch() will
         # not be called if the source is already cached.
@@ -200,13 +200,24 @@ class CrateRegistry(SourceFetcher):
 
     def get_source_info(self):
         url, _ = self._get_url()
-        return self.cargo.create_source_info(
-            url,
-            SourceInfoMedium.REMOTE_FILE,
-            SourceVersionType.SHA256,
-            self.sha,
-            version_guess=self.version,
-        )
+        if utils.get_bst_version() < (2, 7):
+            # provenance_node isn't supported for buildstream versions below 2.7
+            return self.cargo.create_source_info(
+                url,
+                SourceInfoMedium.REMOTE_FILE,
+                SourceVersionType.SHA256,
+                self.sha,
+                version_guess=self.version,
+            )
+        else:
+            return self.cargo.create_source_info(
+                url,
+                SourceInfoMedium.REMOTE_FILE,
+                SourceVersionType.SHA256,
+                self.sha,
+                version_guess=self.version,
+                provenance_node=self.provenance,
+            )
 
     ########################################################
     #        Helper APIs for the Cargo Source to use       #
@@ -441,7 +452,9 @@ REPO_LOCKS = {}  # type: dict[str, threading.Lock]
 #    repo (str): Repository URL
 #    commit (str): Sha of the git commit
 class CrateGit(SourceFetcher):
-    def __init__(self, cargo, name, version, repo, commit, query):
+    def __init__(
+        self, cargo, name, version, repo, commit, query, provenance=None
+    ):
         super().__init__()
 
         self.cargo = cargo
@@ -450,6 +463,7 @@ class CrateGit(SourceFetcher):
         self.repo = repo
         self.commit = commit
         self.query = query
+        self.provenance = provenance
         self.repo_mirrored = cargo.mirrored_git_url(repo)
 
         self.mark_download_url(self.repo_mirrored)
@@ -462,8 +476,10 @@ class CrateGit(SourceFetcher):
         lock = REPO_LOCKS.setdefault(self._get_mirror_dir(), threading.Lock())
         repo_url = self._get_url(alias=alias_override)
 
-        with lock, self._mirror_repo() as repo, self.cargo.timed_activity(
-            f"Fetching from {repo_url}"
+        with (
+            lock,
+            self._mirror_repo() as repo,
+            self.cargo.timed_activity(f"Fetching from {repo_url}"),
         ):
             client, path = get_authenticated_transport_and_path(repo_url)
             try:
@@ -486,14 +502,26 @@ class CrateGit(SourceFetcher):
     #
     def get_source_info(self):
         url = self._get_url()
-        return self.cargo.create_source_info(
-            url,
-            SourceInfoMedium.GIT,
-            SourceVersionType.COMMIT,
-            self.commit,
-            version_guess=self.version,
-            extra_data={"crate-name": self.name},
-        )
+        if utils.get_bst_version() < (2, 7):
+            # provenance_node isn't supported for buildstream versions below 2.7
+            return self.cargo.create_source_info(
+                url,
+                SourceInfoMedium.GIT,
+                SourceVersionType.COMMIT,
+                self.commit,
+                version_guess=self.version,
+                extra_data={"crate-name": self.name},
+            )
+        else:
+            return self.cargo.create_source_info(
+                url,
+                SourceInfoMedium.GIT,
+                SourceVersionType.COMMIT,
+                self.commit,
+                version_guess=self.version,
+                provenance_node=self.provenance,
+                extra_data={"crate-name": self.name},
+            )
 
     ########################################################
     #        Helper APIs for the Cargo Source to use       #
@@ -836,6 +864,18 @@ class CargoSource(Source):
         self.cargo_lock = node.get_str("cargo-lock", "Cargo.lock")
         self.vendor_dir = node.get_str("vendor-dir", ".vendored-crates")
         self.git_mirrors = node.get_mapping("git-mirrors", {})
+        self.provenance = {}
+
+        # Because source provenance info lives in the ref it would be
+        # removed upon source track, create a backup here so it is
+        # available to be added back in when setting the ref
+        ref = node.get_sequence("ref", None)
+        if ref is not None:
+            for crate in ref:
+                if "provenance" in crate:
+                    crate_name = crate.get_str("name")
+                    provenance = crate.get_mapping("provenance")
+                    self.provenance[crate_name] = provenance.strip_node_info()
 
         # If the specified URL is just an alias, require the alias to resolve
         # to a URL with a trailing slash. Otherwise, append a trailing slash if
@@ -889,6 +929,11 @@ class CargoSource(Source):
         return self.ref
 
     def set_ref(self, ref, node):
+        # add provenance back in
+        for crate in ref:
+            if crate["name"] in self.provenance:
+                crate["provenance"] = self.provenance[crate["name"]]
+
         node["ref"] = ref
         self._recompute_crates(node.get_sequence("ref"))
 
@@ -1083,7 +1128,6 @@ class CargoSource(Source):
     #    (list): A list of Crate objects
     #
     def _parse_crates(self, refs):
-
         # Return an empty list for no ref
         if refs is None:
             return []
@@ -1092,6 +1136,14 @@ class CargoSource(Source):
 
         for crate in refs:
             kind = crate.get_str("kind", default="registry")
+
+            provenance = crate.get_mapping("provenance", None)
+
+            if provenance is not None and utils.get_bst_version() < (2, 7):
+                raise SourceError(
+                    f"{self._get_provenance()}: Source provenance for cargo2 is only supported with buildstream 2.7 or later"
+                )
+
             if kind == "git":
                 crates.append(
                     CrateGit(
@@ -1104,6 +1156,7 @@ class CargoSource(Source):
                             k: v.as_str()
                             for k, v in crate.get_mapping("query", {}).items()
                         },
+                        provenance,
                     )
                 )
             else:
@@ -1113,6 +1166,7 @@ class CargoSource(Source):
                         crate.get_str("name"),
                         crate.get_str("version"),
                         sha=crate.get_str("sha", None),
+                        provenance=provenance,
                     )
                 )
 
