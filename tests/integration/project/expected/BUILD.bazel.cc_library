@@ -147,3 +147,8 @@ cc_library(
     ],
     data = ["bazelize-ccmod"],
 )
+
+cc_library(
+    name = "bazelize-dependency_graph-empty_with_deps_cc",
+    deps = ["bazelize-ccmod_cc"],
+)
