@@ -35,14 +35,17 @@ bazel = ["requests"]
 deb = ["arpy"]
 
 [project.entry-points."buildstream.plugins.elements"]
+autotools_recc = "buildstream_plugins_community.elements.autotools_recc"
 bazel_build = "buildstream_plugins_community.elements.bazel_build"
 bazelize = "buildstream_plugins_community.elements.bazelize"
 cargo = "buildstream_plugins_community.elements.cargo"
 check_forbidden = "buildstream_plugins_community.elements.check_forbidden"
+cmake_recc = "buildstream_plugins_community.elements.cmake_recc"
 dpkg_build = "buildstream_plugins_community.elements.dpkg_build"
 dpkg_deploy = "buildstream_plugins_community.elements.dpkg_deploy"
 flatpak_image = "buildstream_plugins_community.elements.flatpak_image"
 flatpak_repo = "buildstream_plugins_community.elements.flatpak_repo"
+meson_recc = "buildstream_plugins_community.elements.meson_recc"
 x86image = "buildstream_plugins_community.elements.x86image"
 fastbootBootImage = "buildstream_plugins_community.elements.fastboot_bootimg"
 fastbootExt4Image = "buildstream_plugins_community.elements.fastboot_ext4"

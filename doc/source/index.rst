@@ -14,10 +14,12 @@ buildstream-plugins-community package and enabled it in your `project configurat
    :maxdepth: 1
    :caption: Contained Elements
 
+   elements/autotools_recc
    elements/bazel_build
    elements/bazelize
    elements/cargo
    elements/check_forbidden
+   elements/cmake_recc
    elements/dpkg_build
    elements/dpkg_deploy
    elements/x86image
@@ -30,6 +32,7 @@ buildstream-plugins-community package and enabled it in your `project configurat
    elements/snap_image
    elements/tar_element
    elements/makemaker
+   elements/meson_recc
    elements/modulebuild
    elements/qmake
    elements/oci
