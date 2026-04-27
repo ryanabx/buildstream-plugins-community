@@ -296,9 +296,10 @@ class GitMirror(SourceFetcher):
                     if "not our ref" not in str(e):
                         raise
 
-                    remote_refs = client.fetch(
-                        path, repo, determine_wants=track_want
-                    )
+                    if self.source.tracking is not None:
+                        remote_refs = client.fetch(
+                            path, repo, determine_wants=track_want
+                        )
 
                     # Fall back to downloading everything
                     if self.sha.encode() not in repo:
