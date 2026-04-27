@@ -575,7 +575,8 @@ class VersionMatcher:
         if self.__match.groups == 0:
             return m.group(0)
         else:
-            return ".".join(m.groups())
+            groups = [group for group in m.groups() if group is not None]
+            return ".".join(groups)
 
     def get_version(self, sources):
         """
