@@ -324,6 +324,11 @@ class CrateRegistry(SourceFetcher):
                     temporary=True,
                 )
 
+            if local_file is None:
+                raise SourceError(
+                    "{}: No content returned for '{}'".format(self, url),
+                )
+
             # Make sure url-specific mirror dir exists.
             os.makedirs(self._get_mirror_dir(), exist_ok=True)
 
