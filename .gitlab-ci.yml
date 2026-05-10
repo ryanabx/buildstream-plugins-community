@@ -53,6 +53,9 @@ variables:
   - df -h
   - tox --version
 
+  # Work around GitLab CI runner paths for cloned Git repos (i.e, this one).
+  - git config --global --add safe.directory "${CI_PROJECT_DIR}"
+
   script:
   - mkdir -p "${INTEGRATION_CACHE}"
   - "${TEST_COMMAND}"
