@@ -600,8 +600,8 @@ class CrateGit(SourceFetcher):
             # implicitly part of workspace.members
             #
             # This function adds these implict workspace mebeers them to the `crates` variable
-            def add_implict_workspace_memebers(path, workspace):
-                for dep_details in workspace.get("dependencies", {}).values():
+            def add_implict_workspace_memebers(path, toml):
+                for dep_details in toml.get("dependencies", {}).values():
                     dep_path = (
                         dep_details.get("path")
                         if isinstance(dep_details, dict)
@@ -611,20 +611,28 @@ class CrateGit(SourceFetcher):
                     if not dep_path:
                         continue
 
-                    crate_path = os.path.join(path, dep_path)
-                    crate_toml_path = os.path.join(crate_path, "Cargo.toml")
+                    sub_crate_path = os.path.join(path, dep_path)
+                    sub_crate_toml_path = os.path.join(
+                        sub_crate_path, "Cargo.toml"
+                    )
 
-                    if not os.path.isfile(crate_toml_path):
+                    if not os.path.isfile(sub_crate_toml_path):
                         continue
 
-                    with open(crate_toml_path, "rb") as f:
-                        crate_toml = tomllib.load(f)
+                    with open(sub_crate_toml_path, "rb") as f:
+                        sub_crate_toml = tomllib.load(f)
 
-                    if "package" in crate_toml:
-                        crates[crate_toml["package"]["name"]] = {
-                            "config": crate_toml,
-                            "path": crate_path,
-                        }
+                    if "package" in sub_crate_toml:
+                        sub_crate_name = sub_crate_toml["package"]["name"]
+                        if sub_crate_name not in crates:
+                            crates[sub_crate_name] = {
+                                "config": sub_crate_toml,
+                                "path": sub_crate_path,
+                            }
+
+                            add_implict_workspace_memebers(
+                                sub_crate_path, sub_crate_toml
+                            )
 
             workspace = root_toml["workspace"]
             workspace_members = workspace.get("members", [])
