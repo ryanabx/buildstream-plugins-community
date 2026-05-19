@@ -314,12 +314,19 @@ class CrateRegistry(SourceFetcher):
             etag = None
 
         with self.cargo.tempdir() as td:
-            local_file, etag, error = download_file(url, etag, td, auth_scheme)
+            local_file, new_etag, error = download_file(
+                url, etag, td, auth_scheme
+            )
 
             if error:
                 raise SourceError(
                     "{}: Error mirroring {}: {}".format(self, url, error),
                     temporary=True,
+                )
+
+            if local_file is None:
+                raise SourceError(
+                    "{}: No content returned for '{}'".format(self, url),
                 )
 
             # Make sure url-specific mirror dir exists.
@@ -331,8 +338,8 @@ class CrateRegistry(SourceFetcher):
             # In case the old file was corrupted somehow.
             os.rename(local_file, self._get_mirror_file(sha256))
 
-            if etag:
-                self._store_etag(sha256, etag)
+            if new_etag:
+                self._store_etag(sha256, new_etag)
             return sha256
 
     # _get_url()
