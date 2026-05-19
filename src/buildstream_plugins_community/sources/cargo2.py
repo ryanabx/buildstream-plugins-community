@@ -622,6 +622,11 @@ class CrateGit(SourceFetcher):
                     with open(sub_crate_toml_path, "rb") as f:
                         sub_crate_toml = tomllib.load(f)
 
+                    # Resolve the dependency definitions inherited from workspace
+                    config_inherit_workspace(
+                        sub_crate_toml, root_toml["workspace"]
+                    )
+
                     if "package" in sub_crate_toml:
                         sub_crate_name = sub_crate_toml["package"]["name"]
                         if sub_crate_name not in crates:
