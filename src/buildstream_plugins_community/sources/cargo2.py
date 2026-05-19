@@ -658,7 +658,7 @@ class CrateGit(SourceFetcher):
                             "path": crate_path,
                         }
 
-            add_implict_workspace_memebers(tmp_dir, workspace)
+                        add_implict_workspace_memebers(crate_path, crate_toml)
 
             crate = crates.get(self.name)
             if crate is None:
