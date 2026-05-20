@@ -286,7 +286,7 @@ class blob:
                     )
                     self.path = ["blobs", "sha256", h.hexdigest()]
                 else:
-                    assert self.mode == "docker"
+                    assert self.mode == Mode.DOCKER
                     if self.media_type.endswith("+json"):
                         self.path = ["{}.json".format(h.hexdigest())]
                         self.descriptor = "{}.json".format(h.hexdigest())
@@ -353,7 +353,7 @@ class OciElement(Element):
                     "config",
                     "annotations",
                 ]
-                + (["tags"] if self.mode == "docker" else [])
+                + (["tags"] if self.mode == Mode.DOCKER else [])
             )
             parent = image.get_mapping("parent", None)
             image_value = {}
@@ -427,7 +427,11 @@ class OciElement(Element):
 
                 config.validate_keys(
                     common_config
-                    + (docker_config if self.mode == "docker" else oci_config)
+                    + (
+                        docker_config
+                        if self.mode == Mode.DOCKER
+                        else oci_config
+                    )
                 )
 
                 config_value = {}
@@ -729,9 +733,10 @@ class OciElement(Element):
                     with self.timed_activity(
                         "Decompressing layer {}".format(layer)
                     ):
-                        with output.open_file(
-                            layer, mode="rb"
-                        ) as f, tarfile.open(fileobj=f, mode=mode) as t:
+                        with (
+                            output.open_file(layer, mode="rb") as f,
+                            tarfile.open(fileobj=f, mode=mode) as t,
+                        ):
                             members = []
                             for info in t.getmembers():
                                 if "/../" in info.name:
@@ -882,7 +887,7 @@ class OciElement(Element):
         with config_blob.create() as configfile:
             json.dump(config, configfile)
 
-        if self.mode == "docker":
+        if self.mode == Mode.DOCKER:
             manifest = {
                 "Config": config_blob.descriptor,
                 "Layers": layer_descs,
@@ -943,7 +948,7 @@ class OciElement(Element):
 
             image_counter += 1
 
-        if self.mode == "docker":
+        if self.mode == Mode.DOCKER:
             with output.open_file("manifest.json", mode="w") as f:
                 json.dump(manifests, f)
             with output.open_file("repositories", mode="w") as f:
