@@ -1,4 +1,13 @@
 ===================================
+buildstream-plugins-community 2.3.1
+===================================
+
+o collect_manifest: allow optional groups in regular expressions
+o git_repo: fix crash when fetching if tracking is not set
+o oci: fix crash due to enum / string comparison
+o cargo2: find implict workspace members recursively
+
+===================================
 buildstream-plugins-community 2.3.0
 ===================================
 
