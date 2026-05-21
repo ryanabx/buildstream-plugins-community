@@ -135,6 +135,8 @@ pypi-release:
   stage: upload
   before_script:
   - |
+    # Work around GitLab CI runner paths for cloned Git repos (i.e, this one).
+    git config --global --add safe.directory "${CI_PROJECT_DIR}"
     python3 -mvenv venv
     ./venv/bin/pip install twine build
   script:
