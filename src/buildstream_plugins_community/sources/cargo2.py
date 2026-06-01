@@ -208,6 +208,7 @@ class CrateRegistry(SourceFetcher):
                 SourceVersionType.SHA256,
                 self.sha,
                 version_guess=self.version,
+                extra_data={"ecosystem": "crates.io"},
             )
         else:
             return self.cargo.create_source_info(
@@ -217,6 +218,7 @@ class CrateRegistry(SourceFetcher):
                 self.sha,
                 version_guess=self.version,
                 provenance_node=self.provenance,
+                extra_data={"ecosystem": "crates.io"},
             )
 
     ########################################################

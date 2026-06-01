@@ -447,6 +447,8 @@ class GitMirror(SourceFetcher):
         if commits:
             extra_data["commit-offset"] = commits
 
+        extra_data["ecosystem"] = "git"
+
         return self.source.create_source_info(
             url,
             SourceInfoMedium.GIT,
