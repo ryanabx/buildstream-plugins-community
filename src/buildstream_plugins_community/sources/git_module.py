@@ -98,6 +98,10 @@ class GitModuleSource(AbstractGitTagSource):
         )
 
         fields = output.split()
+        if not fields:
+            raise SourceError(
+                f"{self}: Could not find submodule at path {self.path}. Please check the submodule exists within the Git repository."
+            )
         commit = fields[0].lstrip("-+")
         if len(commit) != 40:
             raise SourceError(
