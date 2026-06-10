@@ -71,13 +71,14 @@ class FlatpakRepoElement(ScriptElement):
 
             if dep.config:
                 dep.config.validate_keys(
-                    ["flatpak-image", "flatpak-stack", "branch"]
+                    ["flatpak-image", "flatpak-stack", "branch", "arch"]
                 )
                 flatpak_image_dep = dep.config.get_bool("flatpak-image", False)
                 flatpak_stack_dep = dep.config.get_bool("flatpak-stack", False)
                 flatpak_branch = dep.config.get_str(
                     "branch", self._default_branch
                 )
+                flatpak_arch = dep.config.get_str("arch", self._arch)
 
                 if flatpak_image_dep and flatpak_stack_dep:
                     raise ElementError(
@@ -85,7 +86,9 @@ class FlatpakRepoElement(ScriptElement):
                         "Dependency specified as both a flatpak image and a stack"
                     )
                 if flatpak_image_dep:
-                    self._layout_flatpak(dep.element, dep.path, flatpak_branch)
+                    self._layout_flatpak(
+                        dep.element, dep.path, flatpak_branch, flatpak_arch
+                    )
                 elif flatpak_stack_dep:
                     for flatpak_image in dep.element.dependencies(
                         recurse=False
@@ -94,6 +97,7 @@ class FlatpakRepoElement(ScriptElement):
                             flatpak_image,
                             dep.path,
                             flatpak_branch,
+                            flatpak_arch,
                             is_stack=True,
                         )
                 else:
@@ -119,7 +123,9 @@ class FlatpakRepoElement(ScriptElement):
                 ],
             )
 
-    def _layout_flatpak(self, element, path, flatpak_branch, is_stack=False):
+    def _layout_flatpak(
+            self, element, path, flatpak_branch, flatpak_arch, is_stack=False
+    ):
 
         # If it is a stack, make a more descriptive identifier for
         # the commands and layout.
@@ -131,7 +137,7 @@ class FlatpakRepoElement(ScriptElement):
 
         export_command = (
             "flatpak build-export --files=files"
-            f" --arch={self._arch} /buildstream/repo {staging_dir} {flatpak_branch}"
+            f" --arch={flatpak_arch} /buildstream/repo {staging_dir} {flatpak_branch}"
         )
 
         self._flatpaks.append(element)
