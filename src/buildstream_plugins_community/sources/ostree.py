@@ -98,6 +98,12 @@ class OSTreeSource(Source):
                 self.get_project_directory(), self.gpg_key
             )
 
+        self.localcache_args = []
+        repo_paths = ["/var/lib/flatpak/repo", "/ostree/repo"]
+        for repo_path in repo_paths:
+            if os.path.exists(os.path.join(repo_path, "config")):
+                self.localcache_args.extend(["--localcache-repo", repo_path])
+
     def preflight(self):
         # Check if ostree is installed, get the binary at the same time
         self.ostree = utils.get_host_tool("ostree")
@@ -130,6 +136,8 @@ class OSTreeSource(Source):
                 [
                     self.ostree,
                     "pull",
+                    "--disable-fsync",
+                    *self.localcache_args,
                     "--repo",
                     self.mirror,
                     remote_name,
@@ -160,6 +168,8 @@ class OSTreeSource(Source):
                 [
                     self.ostree,
                     "pull",
+                    "--disable-fsync",
+                    *self.localcache_args,
                     "--repo",
                     self.mirror,
                     remote_name,
@@ -184,6 +194,7 @@ class OSTreeSource(Source):
                     [
                         self.ostree,
                         "checkout",
+                        "--fsync=false",
                         "--repo",
                         self.mirror,
                         "--user-mode",
