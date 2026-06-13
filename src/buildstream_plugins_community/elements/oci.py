@@ -544,7 +544,7 @@ class OciElement(Element):
             parent_dep = self.search(image["parent"]["element"])
             if not parent_dep:
                 raise ElementError(
-                    "{}: Element not in dependencies: {}".format(
+                    "{}: Parent element not in dependencies: {}".format(
                         self, image["parent"]["element"]
                     )
                 )
@@ -695,7 +695,7 @@ class OciElement(Element):
                     layer_dep = parent_dep.search(layer)
                     if not layer_dep:
                         raise ElementError(
-                            "{}: Element not in dependencies: {}".format(
+                            "{}: Parent's Layer element not in dependencies: {}".format(
                                 parent_dep, layer
                             )
                         )
