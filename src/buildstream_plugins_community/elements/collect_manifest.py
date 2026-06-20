@@ -178,6 +178,10 @@ except ImportError:
     pass
 
 
+def id_for_element(project_name, name):
+    return f"SPDXRef-{project_name}-{name}-element"
+
+
 class CollectManifestElement(Element):
     BST_MIN_VERSION = "2.0"
     BST_ARTIFACT_VERSION = 2
@@ -307,10 +311,19 @@ class CollectManifestElement(Element):
         # variable above
         element_infos = []
 
+        direct_deps = [
+            {
+                "name": direct_dep.normal_name,
+                "project-name": direct_dep.project_name,
+            }
+            for direct_dep in self.dependencies(recurse=False)
+        ]
+
         for top_dep in self.dependencies(recurse=False):
             for dep in self.get_dependencies(top_dep, visited):
                 import_manifest = dep.get_public_data("cpe-manifest")
                 import_infos = dep.get_public_data("source-info-manifest")
+                public_data_direct_deps = []
 
                 if import_manifest:
                     import_manifest = import_manifest.strip_node_info()
@@ -325,6 +338,9 @@ class CollectManifestElement(Element):
                             len(import_infos["element-infos"]) == manifest_len
                         )
                         element_infos.extend(import_infos["element-infos"])
+                        public_data_direct_deps.extend(
+                            import_infos["direct-deps"]
+                        )
                     else:
                         if self.source_provenance:
                             self.warn(
@@ -333,27 +349,43 @@ class CollectManifestElement(Element):
                                 warning_token="legacy-manifest",
                             )
                         element_infos.extend([None] * manifest_len)
-                else:
-                    cpe = self.extract_cpe(dep)
-                    infos, sources = self.extract_sources(dep)
 
-                    modules.append(
+                cpe = self.extract_cpe(dep)
+                infos, sources = self.extract_sources(dep)
+
+                modules.append(
+                    {
+                        "name": dep.name,
+                        "x-cpe": cpe,
+                        "sources": sources,
+                    }
+                )
+                if self.source_provenance:
+                    nested_deps = [
                         {
-                            "name": dep.name,
-                            "x-cpe": cpe,
-                            "sources": sources,
+                            "name": nested_dep.normal_name,
+                            "project-name": nested_dep.project_name,
+                        }
+                        for nested_dep in dep.dependencies(recurse=False)
+                    ] + public_data_direct_deps
+
+                    if not infos and not nested_deps:
+                        self.warn(
+                            f'Dependency "{dep.name}" from project "{dep.project_name}"'
+                            " has no dependencies or sources!",
+                            warning_token="empty-manifest",
+                        )
+
+                    element_infos.append(
+                        {
+                            "name": dep.normal_name,
+                            "project-name": dep.project_name,
+                            "source-infos": infos,
+                            "dependencies": nested_deps,
                         }
                     )
-                    if self.source_provenance:
-                        element_infos.append(
-                            {
-                                "name": dep.normal_name,
-                                "project-name": dep.project_name,
-                                "source-infos": infos,
-                            }
-                        )
-                    else:
-                        element_infos.append(None)
+                else:
+                    element_infos.append(None)
 
         manifest = {
             "//NOTE": (
@@ -379,14 +411,19 @@ class CollectManifestElement(Element):
 
             self.set_public_data(
                 "source-info-manifest",
-                Node.from_dict({"element-infos": element_infos}),
+                Node.from_dict(
+                    {
+                        "element-infos": element_infos,
+                        "direct-deps": direct_deps,
+                    }
+                ),
             )
 
         # Generate SPDX by converting the above manifest
         # Only if requested as an output
         spdx = None
         if self.path and self.output_type == OutputType.SPDX:
-            spdx = self.generate_spdx(modules, element_infos)
+            spdx = self.generate_spdx(modules, element_infos, direct_deps)
 
         if self.path:
             basedir = sandbox.get_virtual_directory()
@@ -411,23 +448,36 @@ class CollectManifestElement(Element):
 
         return os.path.sep
 
-    def generate_spdx(self, modules, element_infos):
+    def generate_spdx(self, modules, element_infos, direct_deps):
+        relationships = []
+
         packages = []
         assert len(modules) == len(element_infos)
         for module, elem_info in zip(modules, element_infos):
             if self.source_provenance and elem_info is not None:
-                packages.extend(self.generate_spdx_for_element(elem_info))
+                (
+                    element_packages,
+                    element_relationships,
+                ) = self.generate_spdx_for_element(elem_info)
+
+                packages.extend(element_packages)
+                relationships.extend(element_relationships)
             else:
                 packages.extend(self.generate_spdx_for_module(module))
 
-        relationships = []
-        for package in packages:
-            relationships.append(
-                {
-                    "spdxElementId": "SPDXRef-DOCUMENT",
-                    "relationshipType": "DESCRIBES",
-                    "relatedSpdxElement": package["SPDXID"],
-                }
+            # This document describes the top level dependencies on this
+            # element.
+            relationships.extend(
+                [
+                    {
+                        "spdxElementId": "SPDXRef-DOCUMENT",
+                        "relationshipType": "DESCRIBES",
+                        "relatedSpdxElement": id_for_element(
+                            direct_dep["project-name"], direct_dep["name"]
+                        ),
+                    }
+                    for direct_dep in direct_deps
+                ]
             )
 
         def relationship_sort_key(relationship):
@@ -524,21 +574,43 @@ class CollectManifestElement(Element):
         entry from a new style manifest (using the source provenance API)
         """
         packages = []
+        relationships = []
 
         name = elem_info["name"]
         project_name = elem_info["project-name"]
         sources = elem_info["source-infos"]
+        dependencies = elem_info["dependencies"]
+
+        spdx_element_id = id_for_element(project_name, name)
+
+        packages.append(
+            {
+                "SPDXID": spdx_element_id,
+                "filesAnalyzed": False,
+                "name": name,
+            }
+        )
 
         for idx, source in enumerate(sources):
             package_name = extract_package_name(self, source)
             if not package_name:
                 package_name = name
 
+            spdx_source_id = f"SPDXRef-{project_name}-{name}-source-{idx}"
+
             package = {
-                "SPDXID": f"SPDXRef-{project_name}-{name}-{idx}",
+                "SPDXID": spdx_source_id,
                 "filesAnalyzed": False,
                 "name": package_name,
             }
+
+            relationships.append(
+                {
+                    "spdxElementId": spdx_element_id,
+                    "relatedSpdxElement": spdx_source_id,
+                    "relationshipType": "GENERATED_FROM",
+                }
+            )
 
             package["downloadLocation"] = source["url"]
             if "version-guess" in source:
@@ -550,7 +622,18 @@ class CollectManifestElement(Element):
 
             packages.append(package)
 
-        return packages
+        for dep in dependencies:
+            relationships.append(
+                {
+                    "spdxElementId": spdx_element_id,
+                    "relatedSpdxElement": id_for_element(
+                        dep["project-name"], dep["name"]
+                    ),
+                    "relationshipType": "DEPENDS_ON",
+                }
+            )
+
+        return packages, relationships
 
 
 class OutputType(Enum):
