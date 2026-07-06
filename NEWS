@@ -1,3 +1,9 @@
+===============================
+buildstream-plugins-community 2.4.0
+===============================
+
+o add support for authenticating individual repo via git config url overriding
+
 ===================================
 buildstream-plugins-community 2.3.1
 ===================================

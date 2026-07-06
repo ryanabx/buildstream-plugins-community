@@ -12,7 +12,7 @@ import threading
 
 from enum import Enum
 from stat import S_ISDIR, S_ISLNK
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 from buildstream import SourceFetcher, SourceError
 from buildstream.utils import url_directory_name
@@ -28,9 +28,11 @@ except ImportError:
 import dulwich
 import dulwich.repo
 import dulwich.config
+from dulwich.config import StackedConfig, apply_instead_of
 from dulwich.worktree import WorkTree
 from dulwich.objects import Commit, Tag, S_ISGITLINK
 from dulwich.client import (
+    get_credentials_from_store,
     get_transport_and_path,
     default_urllib3_manager,
     HTTPUnauthorized,
@@ -551,8 +553,30 @@ def resolve_ref(source, original_url, tracking, ref_format, exclude):
         return git_describe(repo, resolved, refs)
 
 
-def get_authenticated_transport_and_path(url):
+def _get_gitconfig_credentials(url):
+    config = StackedConfig.default()
+    url = apply_instead_of(config, url)
+    url = urlsplit(url)
+
+    if url.username is not None and url.password is not None:
+        return {"username": url.username, "password": url.password}
+    return {}
+
+
+def get_credentials(url):
+    # Order of trying to obtain credentials
+    # - netrc
+    # - gitconfig
     credentials = get_netrc_credentials(url)
+    if credentials != {}:
+        return credentials
+
+    return _get_gitconfig_credentials(url)
+
+
+def get_authenticated_transport_and_path(url):
+    credentials = get_credentials(url)
+
     if urlparse(url).scheme not in ("http", "https"):
         return get_transport_and_path(url, **credentials)
 
